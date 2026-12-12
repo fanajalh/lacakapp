@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Berita & Info BKK — Lacak.app')
+@section('title', 'Berita & Info BKK | Lacak.app')
 
 @section('content')
 <div class="w-full bg-white border-b border-slate-300 px-4 sm:px-6 lg:px-8">
@@ -32,44 +32,23 @@
             </form>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 bg-slate-300 gap-px">
-            @forelse($articles as $article)
-                <article class="group bg-white flex flex-col justify-between hover:bg-[#fafbfc] transition">
-                    <div class="relative h-48 bg-slate-100 border-b border-slate-300 overflow-hidden">
-                        <img src="{{ $article->thumbnail_url ? asset('storage/' . $article->thumbnail_url) : asset('images/hero-smk-alumni.jpg') }}"
-                            alt="{{ $article->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                        <span class="absolute top-3 left-3 bg-white/95 border border-slate-300 px-2.5 py-0.5 text-[11px] font-bold text-[#0084f4]">
-                            {{ $article->categoryLabel() }}
-                        </span>
-                    </div>
-                    <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-5">
-                        <div class="space-y-2">
-                            <p class="text-xs text-[#64748b]">{{ $article->published_at?->format('d M Y') }} &middot; {{ $article->school?->code ?? 'BKK PUSAT' }}</p>
-                            <h2 class="text-lg font-bold text-[#0f172a] leading-snug group-hover:text-[#0084f4] transition">
-                                <a href="{{ route('public.news.show', $article->slug) }}">{{ $article->title }}</a>
-                            </h2>
-                            <p class="text-xs sm:text-sm text-[#64748b] line-clamp-3 leading-relaxed text-justify">{{ $article->summary }}</p>
-                        </div>
-                        <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
-                            <span class="text-[#64748b]">{{ $article->author?->name ?? 'Admin BKK' }}</span>
-                            <x-ui.arrow-link :href="route('public.news.show', $article->slug)">Baca selengkapnya</x-ui.arrow-link>
-                        </div>
-                    </div>
-                </article>
-            @empty
-                <div class="col-span-full bg-white p-12 text-center text-sm text-[#64748b]">Belum ada berita yang sesuai pencarian Anda.</div>
-            @endforelse
-
-            @php $remNews = $articles->count() % 3; @endphp
-            @if($articles->isNotEmpty() && $remNews > 0)
-                @for($i = 0; $i < (3 - $remNews); $i++)
-                    <div class="hidden md:block bg-[#fafbfc]"></div>
-                @endfor
+        @if($articles->isEmpty())
+            <div class="bg-white p-12 text-center text-sm text-[#64748b]">Belum ada berita yang sesuai pencarian Anda.</div>
+        @else
+            <div id="public-news-feed" data-feed-list data-grid-cols="3" class="grid grid-cols-1 md:grid-cols-3 bg-slate-300 gap-px">
+                @include('public.news._items', ['articles' => $articles])
+                @php $remNews = $articles->count() % 3; @endphp
+                @if($remNews > 0)
+                    @for($i = 0; $i < (3 - $remNews); $i++)
+                        <div class="hidden md:block bg-[#fafbfc]" data-grid-spacer></div>
+                    @endfor
+                @endif
+            </div>
+            @if($articles->hasMorePages())
+                <div class="border-t border-slate-300 bg-[#fafbfc]">
+                    <x-ui.feed-loader :next-url="$articles->nextPageUrl()" target="#public-news-feed" label="Tampilkan 9 Berita Berikutnya" empty-label="Semua berita sudah ditampilkan." />
+                </div>
             @endif
-        </div>
-
-        @if($articles->hasPages())
-            <div class="border-t border-slate-300 p-6 bg-[#fafbfc]">{{ $articles->links() }}</div>
         @endif
     </div>
 </div>

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\DashboardCacheService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -15,29 +17,97 @@ class UserController extends Controller
 {
     public function __construct(protected DashboardCacheService $dashboardCache) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $user = $request->user();
         $search = trim((string) $request->query('search', ''));
-        $roleFilter = $request->query('role', '');
+        $escapedSearch = addcslashes($search, '%_\\');
+        $roleFilter = (string) $request->query('role', '');
+        $schoolFilter = (string) $request->query('school_id', '');
+        $perPage = $this->resolveBatchPerPage($request);
 
-        $users = User::with('school')
+        $baseQuery = User::query()
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id)->where('role', 'alumni'))
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%")
-                        ->orWhere('nisn', 'like', "%{$search}%");
+            ->when($search !== '', function ($q) use ($escapedSearch) {
+                $q->where(function ($sub) use ($escapedSearch) {
+                    $sub->where('name', 'like', "%{$escapedSearch}%")
+                        ->orWhere('email', 'like', "%{$escapedSearch}%")
+                        ->orWhere('nisn', 'like', "%{$escapedSearch}%");
                 });
-            })
-            ->when($user->isSuperAdmin() && $roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+            });
+
+        $roleCountsRaw = (clone $baseQuery)
+            ->when($user->isSuperAdmin() && $schoolFilter === 'pusat', fn ($q) => $q->whereNull('school_id'))
+            ->when($user->isSuperAdmin() && is_numeric($schoolFilter), fn ($q) => $q->where('school_id', (int) $schoolFilter))
+            ->selectRaw('role, COUNT(*) as total')
+            ->groupBy('role')
+            ->pluck('total', 'role');
+
+        $roleCounts = [
+            '' => (int) $roleCountsRaw->sum(),
+            'super_admin' => (int) ($roleCountsRaw['super_admin'] ?? 0),
+            'admin_bkk' => (int) ($roleCountsRaw['admin_bkk'] ?? 0),
+            'alumni' => (int) ($roleCountsRaw['alumni'] ?? 0),
+        ];
+
+        $users = $this->paginateOrFetchAll(
+            (clone $baseQuery)
+                ->with('school')
+                ->when($user->isSuperAdmin() && $roleFilter !== '', fn ($q) => $q->where('role', $roleFilter))
+                ->when($user->isSuperAdmin() && $schoolFilter === 'pusat', fn ($q) => $q->whereNull('school_id'))
+                ->when($user->isSuperAdmin() && is_numeric($schoolFilter), fn ($q) => $q->where('school_id', (int) $schoolFilter))
+                ->orderByRaw('CASE WHEN school_id IS NULL THEN 0 ELSE 1 END')
+                ->orderBy('school_id')
+                ->orderByRaw("CASE role WHEN 'super_admin' THEN 1 WHEN 'admin_bkk' THEN 2 ELSE 3 END")
+                ->orderBy('name'),
+            $perPage
+        );
 
         $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
-        return view('admin.users.index', compact('users', 'schools', 'search', 'roleFilter'));
+        if ($request->boolean('partial') || $request->header('X-Feed-Partial') === '1') {
+            return response()->json([
+                'html' => view('admin.users._rows', compact('users', 'schools'))->render(),
+                'next_url' => $this->nextBatchPageUrl($users),
+            ]);
+        }
+        $schoolGroups = collect();
+
+        if ($user->isSuperAdmin()) {
+            $schoolGroups = collect($this->dashboardCache->rememberAdminUserGroups(function () use ($schools): array {
+                $groupedRaw = User::query()
+                    ->selectRaw("school_id, COUNT(*) as total, SUM(CASE WHEN role = 'admin_bkk' THEN 1 ELSE 0 END) as admin_count, SUM(CASE WHEN role = 'alumni' THEN 1 ELSE 0 END) as alumni_count, SUM(CASE WHEN role = 'super_admin' THEN 1 ELSE 0 END) as super_count")
+                    ->groupBy('school_id')
+                    ->get();
+
+                $schoolMap = $schools->keyBy('id');
+
+                return $groupedRaw->map(function ($row) use ($schoolMap): array {
+                    $school = $row->school_id !== null ? $schoolMap->get((int) $row->school_id) : null;
+
+                    return [
+                        'key' => $row->school_id !== null ? (string) $row->school_id : 'pusat',
+                        'code' => $school?->code ?? 'PUSAT',
+                        'name' => $school?->name ?? 'Pusat (Super Admin)',
+                        'total' => (int) $row->total,
+                        'super_count' => (int) $row->super_count,
+                        'admin_count' => (int) $row->admin_count,
+                        'alumni_count' => (int) $row->alumni_count,
+                    ];
+                })->sortBy(fn (array $g): string => ($g['key'] === 'pusat' ? '0_' : '1_').$g['name'])->values()->all();
+            }));
+        }
+
+        return view('admin.users.index', compact(
+            'users',
+            'schools',
+            'schoolGroups',
+            'roleCounts',
+            'search',
+            'roleFilter',
+            'schoolFilter',
+            'perPage'
+        ));
     }
 
     public function store(Request $request): RedirectResponse
@@ -51,7 +121,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', 'in:'.implode(',', $allowedRoles)],
             'school_id' => ['nullable', 'exists:schools,id'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', 'min:8', 'max:128'],
         ]);
 
         $schoolId = match (true) {
@@ -93,7 +163,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($managedUser->id)],
             'role' => ['required', 'in:'.implode(',', $allowedRoles)],
             'school_id' => ['nullable', 'exists:schools,id'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8', 'max:128'],
         ]);
 
         if ($managedUser->id === $actor->id && $data['role'] !== $actor->role) {
@@ -120,9 +190,16 @@ class UserController extends Controller
 
         if (! empty($data['password'])) {
             $payload['password'] = Hash::make($data['password']);
+            $managedUser->forceFill(['remember_token' => Str::random(60)]);
         }
 
         $managedUser->update($payload);
+
+        if (! empty($data['password']) && config('session.driver') === 'database') {
+            \Illuminate\Support\Facades\DB::table(config('session.table', 'sessions'))
+                ->where('user_id', $managedUser->id)
+                ->delete();
+        }
 
         return back()->with('success', 'Data pengguna berhasil diperbarui.');
     }

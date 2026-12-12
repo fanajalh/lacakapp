@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Alumni;
 use App\Http\Controllers\Controller;
 use App\Models\AlumniProfile;
 use App\Services\DashboardCacheService;
+use App\Services\PrivateDocumentStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,10 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
-    public function __construct(protected DashboardCacheService $dashboardCache) {}
+    public function __construct(
+        protected DashboardCacheService $dashboardCache,
+        protected PrivateDocumentStorage $documentStorage,
+    ) {}
 
     public function edit(Request $request): View
     {
@@ -38,11 +42,11 @@ class ProfileController extends Controller
                 Rule::exists('master_majors', 'id')->where(fn ($q) => $q->where('school_id', $user->school_id)),
             ],
             'graduation_year' => ['required', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
-            'phone_number' => ['required', 'string', 'min:10', 'max:15'],
+            'phone_number' => ['required', 'string', 'min:10', 'max:15', 'regex:/^[0-9+\-\s()]{10,15}$/'],
             'about_me' => ['nullable', 'string', 'max:1000'],
             'skills_text' => ['nullable', 'string', 'max:500'],
-            'linkedin_url' => ['nullable', 'url', 'max:255'],
-            'portfolio_url' => ['nullable', 'url', 'max:255'],
+            'linkedin_url' => ['nullable', 'url:http,https', 'max:255'],
+            'portfolio_url' => ['nullable', 'url:http,https', 'max:255'],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
             'resume' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
         ]);
@@ -59,7 +63,7 @@ class ProfileController extends Controller
         DB::transaction(function () use ($user, $data, $skills, $existing, $request) {
             $user->update([
                 'name' => $data['name'],
-                'nisn' => $data['nisn'] ?: null,
+                'nisn' => ($data['nisn'] ?? null) ?: null,
             ]);
 
             $profileData = [
@@ -81,10 +85,8 @@ class ProfileController extends Controller
             }
 
             if ($request->hasFile('resume')) {
-                if ($existing?->resume_url) {
-                    Storage::disk('public')->delete($existing->resume_url);
-                }
-                $profileData['resume_url'] = $request->file('resume')->store('alumni_resumes', 'public');
+                $this->documentStorage->delete($existing?->resume_url);
+                $profileData['resume_url'] = $this->documentStorage->store($request->file('resume'), 'alumni_resumes');
             }
 
             AlumniProfile::updateOrCreate(['user_id' => $user->id], $profileData);

@@ -105,6 +105,7 @@ class OptimizationVerificationTest extends TestCase
         $originalStore = config('cache.default');
         config(['cache.default' => 'file']);
         Cache::forgetDriver('file');
+        Cache::store('file')->flush();
 
         try {
             $cacheService = app(DashboardCacheService::class);
@@ -152,9 +153,9 @@ class OptimizationVerificationTest extends TestCase
             $this->get('/berita')->assertOk();
             $this->get('/berita/'.$article->slug)->assertOk();
             $this->get('/lowongan-kerja')->assertOk();
-            $this->get('/lowongan-kerja/'.$job->id)->assertOk();
+            $this->get('/lowongan-kerja/'.$job->slug)->assertOk();
             $this->get('/job-fair')->assertOk();
-            $this->get('/job-fair/'.$event->id)->assertOk();
+            $this->get('/job-fair/'.$event->slug)->assertOk();
 
             // Alumni
             $this->actingAs($alumni)->get('/dashboard')->assertOk();

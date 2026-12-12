@@ -2,7 +2,7 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "laravel/laravel",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Lacak.app - Portal Bursa Kerja Khusus (BKK), Job Fair QR & Tracer Study Multi-Sekolah SMK.",
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
@@ -44,6 +44,9 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"
+        ],
+        "optimize-server": [
+            "@php artisan optimize"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",

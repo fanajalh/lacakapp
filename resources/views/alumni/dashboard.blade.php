@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Beranda Alumni — Lacak.app')
+@section('title', 'Beranda Alumni | Lacak.app')
 @section('page_title', 'Beranda Alumni')
 
 @section('content')
@@ -62,7 +62,7 @@
             </div>
             <div class="divide-y divide-slate-200">
                 @forelse($latestJobs as $job)
-                    <a href="{{ route('alumni.jobs.show', $job->id) }}" class="group px-6 py-4 flex items-center justify-between gap-4 hover:bg-[#fafbfc] transition">
+                    <a href="{{ route('alumni.jobs.show', $job->slug) }}" class="group px-6 py-4 flex items-center justify-between gap-4 hover:bg-[#fafbfc] transition">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2 text-[11px]">
                                 <span class="font-bold text-[#0084f4]">{{ $job->company_name }}</span>
@@ -95,6 +95,7 @@
                         @php
                             $badge = match($app->status) {
                                 'accepted' => 'bg-emerald-50 border-emerald-300 text-[#16a34a]',
+                                'forwarded' => 'bg-violet-50 border-violet-300 text-violet-700',
                                 'reviewed' => 'bg-[#f2f6fb] border-sky-300 text-[#0084f4]',
                                 'rejected' => 'bg-rose-50 border-rose-300 text-[#be123c]',
                                 default => 'bg-amber-50 border-amber-300 text-amber-700',

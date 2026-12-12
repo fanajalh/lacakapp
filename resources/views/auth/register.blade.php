@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Alumni — Lacak.app')
+@section('title', 'Daftar Alumni | Lacak.app')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
 <div class="w-full bg-[#fafbfc] border-b border-slate-300 py-10 sm:py-14 px-4">
@@ -16,7 +17,7 @@
 
         <div class="p-7 sm:p-9 space-y-6">
             <div class="text-center space-y-1.5">
-                <div class="inline-flex h-11 w-11 items-center justify-center bg-[#0f172a] text-white font-extrabold text-base mx-auto">L</div>
+                <img src="{{ asset('images/logo-lacak.svg') }}" alt="Lacak.app" class="h-12 w-12 border border-slate-300 mx-auto">
                 <h1 class="text-2xl font-bold tracking-tight text-[#0f172a] pt-1">Daftar Akun Alumni</h1>
                 <p class="text-xs sm:text-sm text-[#64748b]">Pilih asal sekolah SMK Anda dan buat akun baru.</p>
             </div>
@@ -30,7 +31,7 @@
                     <x-ui.dropdown-select
                         name="school_id"
                         :value="old('school_id', '')"
-                        placeholder="-- Pilih Sekolah Anda --"
+                        placeholder="Pilih Sekolah Anda"
                         :options="$schools->pluck('name', 'id')->all()"
                         :required="true"
                         size="lg"
@@ -59,19 +60,38 @@
                 <div class="grid sm:grid-cols-2 gap-4">
                     <div class="space-y-1.5">
                         <label class="block text-xs font-bold text-[#0f172a]">Kata Sandi *</label>
-                        <input type="password" name="password" required minlength="8" placeholder="Minimal 8 karakter"
-                            class="w-full border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0084f4] focus:outline-none">
+                        <x-ui.password-input
+                            name="password"
+                            :required="true"
+                            minlength="8"
+                            placeholder="Minimal 8 karakter"
+                            autocomplete="new-password"
+                            input-class="w-full border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm focus:border-[#0084f4] focus:outline-none"
+                        />
                     </div>
                     <div class="space-y-1.5">
                         <label class="block text-xs font-bold text-[#0f172a]">Konfirmasi Sandi *</label>
-                        <input type="password" name="password_confirmation" required minlength="8" placeholder="Ulangi kata sandi"
-                            class="w-full border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0084f4] focus:outline-none">
+                        <x-ui.password-input
+                            name="password_confirmation"
+                            :required="true"
+                            minlength="8"
+                            placeholder="Ulangi kata sandi"
+                            autocomplete="new-password"
+                            input-class="w-full border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm focus:border-[#0084f4] focus:outline-none"
+                        />
                     </div>
                 </div>
 
-                <button type="submit" class="w-full bg-[#0084f4] hover:bg-[#0267c1] text-white py-3.5 text-sm font-bold transition cursor-pointer">
+                <button type="submit" data-loading-text="Mendaftar & Mengirim OTP..."
+                    class="w-full bg-[#0084f4] hover:bg-[#0267c1] text-white py-3.5 text-sm font-bold transition cursor-pointer">
                     Daftar &amp; Kirim Kode OTP
                 </button>
+                <p class="text-[11px] text-[#64748b] text-center leading-relaxed">
+                    Dengan mendaftar, Anda menyetujui
+                    <a href="{{ route('public.legal.terms') }}" class="font-semibold text-[#0084f4] hover:underline">Syarat &amp; Ketentuan</a>
+                    serta
+                    <a href="{{ route('public.legal.privacy') }}" class="font-semibold text-[#0084f4] hover:underline">Kebijakan Privasi</a>.
+                </p>
             </form>
 
             <p class="text-xs text-[#64748b] text-center pt-4 border-t border-slate-200">

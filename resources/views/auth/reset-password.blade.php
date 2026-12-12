@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Reset Kata Sandi — Lacak.app')
+@section('title', 'Reset Kata Sandi | Lacak.app')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
 <div class="w-full bg-white border-b border-slate-300">
@@ -29,13 +30,28 @@
                 </div>
                 <div class="space-y-1.5">
                     <label class="block text-xs font-bold uppercase tracking-wider text-[#0f172a]">Kata Sandi Baru</label>
-                    <input type="password" name="password" required minlength="8" class="w-full border border-slate-300 px-3.5 py-2.5 text-sm">
+                    <x-ui.password-input
+                        name="password"
+                        :required="true"
+                        minlength="8"
+                        placeholder="Minimal 8 karakter"
+                        autocomplete="new-password"
+                        input-class="w-full border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm focus:border-[#0084f4] focus:outline-none"
+                    />
                 </div>
                 <div class="space-y-1.5">
                     <label class="block text-xs font-bold uppercase tracking-wider text-[#0f172a]">Konfirmasi Kata Sandi</label>
-                    <input type="password" name="password_confirmation" required minlength="8" class="w-full border border-slate-300 px-3.5 py-2.5 text-sm">
+                    <x-ui.password-input
+                        name="password_confirmation"
+                        :required="true"
+                        minlength="8"
+                        placeholder="Ulangi kata sandi baru"
+                        autocomplete="new-password"
+                        input-class="w-full border border-slate-300 bg-white px-3.5 py-2.5 pr-11 text-sm focus:border-[#0084f4] focus:outline-none"
+                    />
                 </div>
-                <button type="submit" class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                <button type="submit" data-loading-text="Menyimpan Sandi..."
+                    class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
                     Simpan Kata Sandi Baru
                 </button>
             </form>

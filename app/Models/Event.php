@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Event extends Model
 {
@@ -31,6 +32,20 @@ class Event extends Model
             'end_date' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Event $event): void {
+            if (! $event->slug) {
+                $base = Str::limit(Str::slug($event->title) ?: 'kegiatan', 180, '');
+                do {
+                    $slug = $base.'-'.Str::lower(Str::random(5));
+                } while (self::where('slug', $slug)->exists());
+
+                $event->slug = $slug;
+            }
+        });
     }
 
     public static function eventTypeLabels(): array

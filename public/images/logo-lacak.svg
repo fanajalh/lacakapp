@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="512" height="512" role="img" aria-label="Lacak App">
+  <!-- Latar (hapus untuk transparan) -->
+  <rect id="bg" width="1024" height="1024" fill="#F6F0EF"/>
+
+  <g id="mark">
+    <!-- 1. ALUMNI: pilar tegak dengan pucuk melengkung (toga / daun tumbuh) -->
+    <path id="alumni" d="M267 794V420A190 190 0 0 1 457 230V794Z" fill="#0B2447"/>
+
+    <!-- 2. LACAK: pin lokasi, sudut runcing menunjuk ke arah alumni -->
+    <path id="pin" d="M477 510V370A140 140 0 0 1 617 230A140 140 0 0 1 757 370A140 140 0 0 1 617 510Z" fill="#0B2447"/>
+    <!-- Titik fokus: alumni yang terlacak -->
+    <circle id="dot" cx="617" cy="370" r="44" fill="#F7B32B"/>
+
+    <!-- 3. KARIER: kaki L yang melengkung (peluang & jalur karier) -->
+    <path id="karier" d="M477 530H637A120 120 0 0 1 757 650V794H477Z" fill="#19A7CE"/>
+  </g>
+</svg>

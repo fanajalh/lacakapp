@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Verifikasi OTP — Lacak.app')
+@section('title', 'Verifikasi OTP | Lacak.app')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
 <div class="w-full bg-white border-b border-slate-300">
@@ -28,7 +29,8 @@
                     <input type="text" name="otp" maxlength="6" required autofocus placeholder="123456"
                         class="w-full border border-slate-300 px-3.5 py-3 text-center font-mono text-2xl font-bold tracking-[0.5em] focus:border-[#0084f4] focus:outline-none">
                 </div>
-                <button type="submit" class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                <button type="submit" data-loading-text="Memverifikasi OTP..."
+                    class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
                     Verifikasi &amp; Aktifkan Akun
                 </button>
             </form>

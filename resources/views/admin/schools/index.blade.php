@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Sekolah Mitra — Lacak.app Admin')
+@section('title', 'Sekolah Mitra | Lacak.app Admin')
 @section('page_title', 'Sekolah Mitra (SMK)')
 
 @section('content')
@@ -84,7 +84,7 @@
                                         <i data-lucide="pencil" class="h-3 w-3"></i>
                                         <span x-text="editingId === {{ $school->id }} ? 'Tutup' : 'Edit'">Edit</span>
                                     </button>
-                                    <form method="POST" action="{{ route('admin.schools.destroy', $school) }}" onsubmit="return confirm('Hapus sekolah ini?')" class="inline">
+                                    <form method="POST" action="{{ route('admin.schools.destroy', $school) }}" data-confirm="Hapus sekolah ini?" data-confirm-title="Hapus Sekolah Mitra" data-confirm-label="Ya, Hapus" class="inline">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
                                             <i data-lucide="trash-2" class="h-3 w-3"></i>

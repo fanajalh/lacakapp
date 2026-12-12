@@ -6,7 +6,7 @@
 </head>
 <body style="font-family: Arial, sans-serif; background:#f8fafc; padding:24px; color:#0f172a;">
     <div style="max-width:520px; margin:0 auto; background:#ffffff; border-radius:12px; padding:28px; border:1px solid #e2e8f0;">
-        <h2 style="margin-top:0; color:#e11d48;">Lacak.app — BKK &amp; Tracer Study SMK</h2>
+        <h2 style="margin-top:0; color:#e11d48;">Lacak.app | BKK &amp; Tracer Study SMK</h2>
         <p>Halo <strong>{{ $userName }}</strong>,</p>
         <p>
             @if($context === 'verify')

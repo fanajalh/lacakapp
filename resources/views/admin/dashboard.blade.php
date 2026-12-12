@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Dashboard Admin — Lacak.app')
+@section('title', 'Dashboard Admin | Lacak.app')
 @section('page_title', $isSuper ? 'Analitik Global BKK Pusat' : 'Analitik BKK ' . (auth()->user()->school?->name ?? ''))
 
 @section('content')

@@ -1,6 +1,36 @@
 @extends('layouts.app')
 
-@section('title', $event->title . ' — Job Fair Lacak.app')
+@section('title', $event->title . ' | Job Fair & Kegiatan Lacak.app')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($event->description), 155))
+@section('og_type', 'article')
+@section('og_image', $event->banner_url ? asset('storage/' . $event->banner_url) : asset('images/bkk-career-banner.jpg'))
+
+@push('head')
+    @php
+        $eventSchema = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'Event',
+            'name' => $event->title,
+            'description' => $event->description,
+            'startDate' => $event->start_date?->toIso8601String(),
+            'endDate' => $event->end_date?->toIso8601String(),
+            'eventAttendanceMode' => match($event->location_type) {
+                'online' => 'https://schema.org/OnlineEventAttendanceMode',
+                'hybrid' => 'https://schema.org/MixedEventAttendanceMode',
+                default => 'https://schema.org/OfflineEventAttendanceMode',
+            },
+            'location' => [
+                '@type' => $event->location_type === 'online' ? 'VirtualLocation' : 'Place',
+                'name' => $event->location_details ?: 'BKK SMK',
+            ],
+            'organizer' => [
+                '@type' => 'Organization',
+                'name' => $event->school?->name ?? 'BKK Pusat Lacak.app',
+            ],
+        ]);
+    @endphp
+    <script type="application/ld+json">{!! json_encode($eventSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
 @section('content')
 <div class="w-full bg-white border-b border-slate-300 px-4 sm:px-6 lg:px-8">
@@ -50,7 +80,7 @@
                     <p class="text-xs text-[#64748b]">Total pendaftar saat ini: <strong class="text-[#0f172a]">{{ $event->participants_count }} alumni</strong>.</p>
                     @auth
                         @if(auth()->user()->isAlumni())
-                            <x-ui.arrow-link :href="route('alumni.events.show', $event->id)" variant="button-primary" class="w-full justify-center py-3">Daftar Kegiatan Sekarang</x-ui.arrow-link>
+                            <x-ui.arrow-link :href="route('alumni.events.show', $event->slug)" variant="button-primary" class="w-full justify-center py-3">Daftar Kegiatan Sekarang</x-ui.arrow-link>
                         @else
                             <a href="{{ route('admin.events.index') }}" class="block text-center bg-[#0f172a] text-white py-3 text-xs font-bold">
                                 Kelola di Panel Admin
@@ -69,7 +99,7 @@
                 <div class="space-y-3">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-[#64748b]">Kegiatan Lainnya</h3>
                     @foreach($otherEvents as $oe)
-                        <a href="{{ route('public.jobfair.show', $oe->id) }}" class="block bg-white border border-slate-300 hover:border-[#0084f4] p-4 transition">
+                        <a href="{{ route('public.jobfair.show', $oe->slug) }}" class="block bg-white border border-slate-300 hover:border-[#0084f4] p-4 transition">
                             <p class="text-[11px] font-bold text-[#0084f4]">{{ $oe->start_date->format('d M Y') }}</p>
                             <p class="text-sm font-bold text-[#0f172a] mt-0.5">{{ $oe->title }}</p>
                         </a>

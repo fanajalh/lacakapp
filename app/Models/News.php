@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class News extends Model
 {
@@ -63,6 +64,29 @@ class News extends Model
         });
     }
 
+    /**
+     * Batasi berita yang boleh dikelola & dibalas komentarnya (tenant-strict untuk Admin BKK).
+     */
+    public function scopeManageableBy(Builder $query, User $user): Builder
+    {
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        return $query->where('school_id', $user->school_id);
+    }
+
+    public function isManageableBy(User $user): bool
+    {
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return $user->isAdminBkk()
+            && $this->school_id !== null
+            && $this->school_id === $user->school_id;
+    }
+
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
@@ -71,5 +95,15 @@ class News extends Model
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function likes(): HasMany
+    {
+        return $this->hasMany(NewsLike::class);
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(NewsComment::class);
     }
 }

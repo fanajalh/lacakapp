@@ -34,10 +34,11 @@ class JobApplication extends Model
     public static function statusLabels(): array
     {
         return [
-            'pending' => 'Menunggu',
-            'reviewed' => 'Ditinjau',
+            'pending' => 'Menunggu BKK',
+            'reviewed' => 'Ditinjau BKK',
+            'forwarded' => 'Diserahkan ke HRD',
             'accepted' => 'Diterima',
-            'rejected' => 'Ditolak',
+            'rejected' => 'Tidak Lolos',
         ];
     }
 

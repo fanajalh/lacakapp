@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', $job->title . ' — Lacak.app')
+@section('title', $job->title . ' | Lacak.app')
 @section('page_title', 'Detail Lowongan & Lamar Pekerjaan')
 
 @section('content')
@@ -155,7 +155,7 @@
                         <x-ui.arrow-link :href="route('alumni.applications')" class="pt-1">Pantau di Tracking Lamaran</x-ui.arrow-link>
                     </div>
                 @else
-                    <form method="POST" action="{{ route('alumni.jobs.apply', $job->id) }}" enctype="multipart/form-data" class="space-y-3.5">
+                    <form method="POST" action="{{ route('alumni.jobs.apply', $job->slug) }}" enctype="multipart/form-data" class="space-y-3.5">
                         @csrf
                         <div>
                             <label class="block text-xs font-bold text-[#0f172a] mb-1">Unggah CV (PDF/DOC/DOCX, maks 5 MB) *</label>
@@ -171,7 +171,7 @@
                             <span>Lamar Sekarang</span>
                             <i data-lucide="arrow-right" class="h-4 w-4"></i>
                         </button>
-                        <p class="text-center text-[11px] text-[#64748b]">Gratis &mdash; tidak dipungut biaya sepeser pun</p>
+                        <p class="text-center text-[11px] text-[#64748b]">Gratis, tidak dipungut biaya pendaftaran.</p>
                     </form>
                 @endif
             </div>
@@ -181,8 +181,8 @@
                 <ol class="space-y-3 text-xs">
                     <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">01</span><div><p class="font-bold text-[#0f172a]">Submit Lamaran</p><p class="text-[#64748b]">Unggah CV &amp; surat lamaran</p></div></li>
                     <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">02</span><div><p class="font-bold text-[#0f172a]">Seleksi BKK</p><p class="text-[#64748b]">Berkas diverifikasi Admin BKK</p></div></li>
-                    <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">03</span><div><p class="font-bold text-[#0f172a]">Wawancara</p><p class="text-[#64748b]">Pemanggilan via catatan BKK/WA</p></div></li>
-                    <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">04</span><div><p class="font-bold text-[#0f172a]">Pengumuman</p><p class="text-[#64748b]">Pantau status di Tracking Lamaran</p></div></li>
+                    <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">03</span><div><p class="font-bold text-[#0f172a]">Diserahkan ke HRD</p><p class="text-[#64748b]">Berkas lolos diteruskan ke HRD mitra</p></div></li>
+                    <li class="flex items-start gap-2.5"><span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">04</span><div><p class="font-bold text-[#0f172a]">Pengumuman HRD</p><p class="text-[#64748b]">Pantau status di Tracking Lamaran</p></div></li>
                 </ol>
             </div>
         </aside>
@@ -196,7 +196,7 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-3 bg-slate-300 gap-px">
                 @foreach($otherJobs as $oj)
-                    <a href="{{ route('alumni.jobs.show', $oj->id) }}" class="group bg-white hover:bg-[#fafbfc] transition flex flex-col">
+                    <a href="{{ route('alumni.jobs.show', $oj->slug) }}" class="group bg-white hover:bg-[#fafbfc] transition flex flex-col">
                         <div class="h-32 bg-slate-100 border-b border-slate-300 overflow-hidden">
                             <img src="{{ !empty($oj->images) && isset($oj->images[0]) ? asset('storage/' . $oj->images[0]) : asset('images/bkk-career-banner.jpg') }}"
                                 alt="{{ $oj->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">

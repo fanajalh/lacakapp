@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Berita BKK — Lacak.app Admin')
+@section('title', 'Berita BKK | Lacak.app Admin')
 @section('page_title', 'Manajemen Berita & Info BKK')
 
 @section('content')
@@ -10,10 +10,16 @@
             <h2 class="text-sm font-bold text-[#0f172a]">Daftar Berita &amp; Pengumuman BKK</h2>
             <p class="text-xs text-[#64748b]">Berita yang diterbitkan akan tampil di halaman publik <strong>/berita</strong>.</p>
         </div>
-        <button type="button" @click="showForm = !showForm" class="inline-flex items-center gap-1.5 bg-[#0084f4] hover:bg-[#0267c1] text-white px-4 py-2 text-xs font-semibold transition cursor-pointer">
-            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
-            <span x-text="showForm ? 'Tutup Form' : 'Tulis Berita'">Tulis Berita</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('admin.news.interactions') }}" class="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:border-[#0084f4] hover:text-[#0084f4] px-3.5 py-2 text-xs font-semibold text-[#0f172a] transition">
+                <i data-lucide="message-square" class="h-3.5 w-3.5 text-[#0084f4]"></i>
+                <span>Kelola Like &amp; Komentar</span>
+            </a>
+            <button type="button" @click="showForm = !showForm" class="inline-flex items-center gap-1.5 bg-[#0084f4] hover:bg-[#0267c1] text-white px-4 py-2 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                <span x-text="showForm ? 'Tutup Form' : 'Tulis Berita'">Tulis Berita</span>
+            </button>
+        </div>
     </div>
 
     <div x-show="showForm" x-cloak class="bg-white border border-slate-300 p-6">
@@ -86,6 +92,23 @@
                             <td class="px-5 py-3.5">
                                 <a href="{{ route('public.news.show', $article->slug) }}" target="_blank" class="font-bold text-[#0f172a] hover:text-[#0084f4]">{{ $article->title }}</a>
                                 <p class="text-xs text-[#64748b] line-clamp-1 mt-0.5">{{ $article->summary }}</p>
+                                <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                    <span class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-[#be123c]">
+                                        <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+                                        <span class="tabular-nums">{{ (int) ($article->likes_count ?? 0) }} Like</span>
+                                    </span>
+                                    <span class="inline-flex items-center gap-1 border border-sky-200 bg-[#f2f6fb] px-2 py-0.5 text-[11px] font-semibold text-[#0084f4]">
+                                        <i data-lucide="message-square" class="h-3 w-3 shrink-0"></i>
+                                        <span class="tabular-nums">{{ (int) ($article->root_comments_count ?? 0) }} Komentar</span>
+                                    </span>
+                                    @if($canEdit)
+                                        <a href="{{ route('admin.news.interactions', ['news_id' => $article->id]) }}"
+                                            class="inline-flex items-center gap-1 border border-slate-300 bg-white hover:border-[#0084f4] hover:bg-[#f2f6fb] hover:text-[#0084f4] px-2 py-0.5 text-[11px] font-semibold text-[#0f172a] transition">
+                                            <span>Kelola &amp; Balas</span>
+                                            <i data-lucide="arrow-up-right" class="h-3 w-3 shrink-0"></i>
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-5 py-3.5 text-xs font-semibold text-[#0084f4]">{{ $article->categoryLabel() }}</td>
                             <td class="px-5 py-3.5 font-mono text-xs">{{ $article->school?->code ?? 'PUSAT' }}</td>
@@ -105,7 +128,7 @@
                                             @csrf @method('PATCH')
                                             <button type="submit" class="inline-flex items-center gap-1 border border-sky-200 bg-[#f2f6fb] px-2.5 py-1.5 text-xs font-semibold text-[#0084f4] hover:bg-[#0084f4] hover:text-white hover:border-[#0084f4] transition cursor-pointer">{{ $article->is_published ? 'Sembunyikan' : 'Tayangkan' }}</button>
                                         </form>
-                                        <form method="POST" action="{{ route('admin.news.destroy', $article) }}" onsubmit="return confirm('Hapus berita ini?')" class="inline">
+                                        <form method="POST" action="{{ route('admin.news.destroy', $article) }}" data-confirm="Hapus berita ini?" data-confirm-title="Hapus Berita" data-confirm-label="Ya, Hapus" class="inline">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
                                                 <i data-lucide="trash-2" class="h-3 w-3"></i>
@@ -180,7 +203,9 @@
                 </tbody>
             </table>
         </div>
-        <div class="p-4 border-t border-slate-200">{{ $articles->links() }}</div>
+        @if($articles->hasPages())
+            <div class="p-4 border-t border-slate-200 bg-[#fafbfc]">{{ $articles->links() }}</div>
+        @endif
     </div>
 </div>
 @endsection

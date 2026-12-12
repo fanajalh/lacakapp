@@ -1,6 +1,35 @@
 @extends('layouts.app')
 
-@section('title', $job->title . ' — Lowongan Kerja Lacak.app')
+@section('title', $job->title . ' | ' . $job->company_name . ' | Lowongan Kerja Lacak.app')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($job->description), 155))
+@section('og_type', 'article')
+@section('og_image', !empty($job->images) && isset($job->images[0]) ? asset('storage/' . $job->images[0]) : asset('images/bkk-career-banner.jpg'))
+
+@push('head')
+    @php
+        $jobSchema = array_filter([
+            '@context' => 'https://schema.org',
+            '@type' => 'JobPosting',
+            'title' => $job->title,
+            'description' => $job->description,
+            'datePosted' => $job->created_at?->toIso8601String(),
+            'validThrough' => $job->expires_at?->endOfDay()->toIso8601String(),
+            'hiringOrganization' => [
+                '@type' => 'Organization',
+                'name' => $job->company_name,
+            ],
+            'jobLocation' => [
+                '@type' => 'Place',
+                'address' => [
+                    '@type' => 'PostalAddress',
+                    'addressLocality' => $job->location ?: 'Indonesia',
+                    'addressCountry' => 'ID',
+                ],
+            ],
+        ]);
+    @endphp
+    <script type="application/ld+json">{!! json_encode($jobSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+@endpush
 
 @section('content')
 @php
@@ -262,7 +291,7 @@
                     <div class="space-y-2.5">
                         @auth
                             @if(auth()->user()->isAlumni())
-                                <a href="{{ route('alumni.jobs.show', $job->id) }}"
+                                <a href="{{ route('alumni.jobs.show', $job->slug) }}"
                                     class="w-full inline-flex items-center justify-center gap-2 bg-[#0084f4] hover:bg-[#0267c1] text-white py-3 text-xs sm:text-sm font-bold transition">
                                     <span>Lamar Sekarang</span>
                                     <i data-lucide="arrow-right" class="h-4 w-4"></i>
@@ -280,7 +309,7 @@
                                 <i data-lucide="arrow-right" class="h-4 w-4"></i>
                             </a>
                         @endauth
-                        <p class="text-center text-[11px] text-[#64748b]">Gratis &mdash; tidak dipungut biaya sepeser pun</p>
+                        <p class="text-center text-[11px] text-[#64748b]">Gratis, tidak dipungut biaya pendaftaran.</p>
                     </div>
                 </div>
 
@@ -291,8 +320,8 @@
                         @foreach([
                             ['01', 'Submit Lamaran', 'Unggah CV terbaru & lengkapi surat lamaran'],
                             ['02', 'Seleksi Berkas BKK', 'Admin BKK meninjau kesesuaian CV pelamar'],
-                            ['03', 'Interview / Tes', 'Jadwal wawancara diinfokan melalui catatan BKK'],
-                            ['04', 'Pengumuman Hasil', 'Pantau status diterima di menu Tracking Lamaran'],
+                            ['03', 'Diserahkan ke HRD', 'Berkas lolos diteruskan ke HRD perusahaan mitra'],
+                            ['04', 'Pengumuman Hasil', 'Pantau keputusan HRD di menu Tracking Lamaran'],
                         ] as [$num, $title, $desc])
                             <li class="flex items-start gap-3">
                                 <span class="h-6 w-6 border border-slate-300 bg-white text-[#0084f4] font-bold text-[11px] flex items-center justify-center shrink-0">{{ $num }}</span>
@@ -338,7 +367,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 bg-slate-300 gap-px">
                     @foreach($otherJobs as $oj)
                         @php $ojInit = $makeInitials($oj->company_name); @endphp
-                        <a href="{{ route('public.jobs.show', $oj->id) }}" class="group bg-white hover:bg-[#fafbfc] transition flex flex-col justify-between">
+                        <a href="{{ route('public.jobs.show', $oj->slug) }}" class="group bg-white hover:bg-[#fafbfc] transition flex flex-col justify-between">
                             <div class="relative h-40 bg-slate-100 border-b border-slate-300 overflow-hidden">
                                 <img src="{{ !empty($oj->images) && isset($oj->images[0]) ? asset('storage/' . $oj->images[0]) : asset('images/bkk-career-banner.jpg') }}"
                                     alt="{{ $oj->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">

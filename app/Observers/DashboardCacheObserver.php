@@ -10,6 +10,7 @@ use App\Models\JobVacancy;
 use App\Models\MasterMajor;
 use App\Models\News;
 use App\Models\School;
+use App\Models\SiteSetting;
 use App\Models\TracerSubmission;
 use App\Models\TracerWork;
 use App\Models\User;
@@ -66,7 +67,7 @@ class DashboardCacheObserver
             return;
         }
 
-        if ($model instanceof News) {
+        if ($model instanceof News || $model instanceof SiteSetting) {
             $this->cacheService->invalidateGlobal();
 
             return;

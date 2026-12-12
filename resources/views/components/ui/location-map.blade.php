@@ -76,7 +76,18 @@
             });
 
             const marker = L.marker(coords, { icon: pinIcon }).addTo(map);
-            marker.bindPopup('<div style="font-family:Plus Jakarta Sans,sans-serif;font-size:12px;"><strong>' + labelTitle.replace(/</g, '&lt;') + '</strong><br><span style="color:#64748b;">' + labelLoc.replace(/</g, '&lt;') + '</span></div>');
+            const popupWrap = document.createElement('div');
+            popupWrap.style.fontFamily = 'Plus Jakarta Sans,sans-serif';
+            popupWrap.style.fontSize = '12px';
+            const popupTitle = document.createElement('strong');
+            popupTitle.textContent = labelTitle;
+            const popupLoc = document.createElement('span');
+            popupLoc.style.color = '#64748b';
+            popupLoc.textContent = labelLoc;
+            popupWrap.appendChild(popupTitle);
+            popupWrap.appendChild(document.createElement('br'));
+            popupWrap.appendChild(popupLoc);
+            marker.bindPopup(popupWrap);
 
             // Ensure map fills container cleanly after layout/resize
             setTimeout(() => map.invalidateSize(), 150);

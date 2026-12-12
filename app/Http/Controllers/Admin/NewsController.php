@@ -20,6 +20,10 @@ class NewsController extends Controller
         $user = $request->user();
 
         $articles = News::with('school')
+            ->withCount([
+                'likes',
+                'comments as root_comments_count' => fn ($q) => $q->whereNull('parent_id'),
+            ])
             ->visibleTo($user)
             ->latest('published_at')
             ->latest()

@@ -5,16 +5,19 @@ namespace App\Http\Controllers\Alumni;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventParticipant;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class EventController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|JsonResponse
     {
         $user = $request->user();
         $search = trim((string) $request->query('search', ''));
+        $escapedSearch = addcslashes($search, '%_\\');
         $type = $request->query('type', '');
 
         $events = Event::with('school')
@@ -22,16 +25,23 @@ class EventController extends Controller
             ->active()
             ->withCount('participants')
             ->withExists(['participants as is_registered' => fn ($q) => $q->where('user_id', $user->id)])
-            ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$escapedSearch}%"))
             ->when($type !== '', fn ($q) => $q->where('event_type', $type))
             ->orderBy('start_date')
-            ->paginate(9)
+            ->simplePaginate(9)
             ->withQueryString();
+
+        if ($request->boolean('partial') || $request->header('X-Feed-Partial') === '1') {
+            return response()->json([
+                'html' => view('alumni.events._items', compact('events'))->render(),
+                'next_url' => $events->nextPageUrl(),
+            ]);
+        }
 
         return view('alumni.events.index', compact('events', 'search', 'type'));
     }
 
-    public function show(Request $request, int $id): View
+    public function show(Request $request, string $slug): View
     {
         $user = $request->user();
 
@@ -39,7 +49,8 @@ class EventController extends Controller
             ->withCount('participants')
             ->visibleTo($user)
             ->active()
-            ->findOrFail($id);
+            ->where('slug', $slug)
+            ->firstOrFail();
 
         $participant = EventParticipant::where('event_id', $event->id)
             ->where('user_id', $user->id)
@@ -48,7 +59,7 @@ class EventController extends Controller
         return view('alumni.events.show', compact('event', 'participant'));
     }
 
-    public function register(Request $request, int $id): RedirectResponse
+    public function register(Request $request, string $slug): RedirectResponse
     {
         $user = $request->user();
 
@@ -58,7 +69,7 @@ class EventController extends Controller
                 ->with('error', 'Silakan lengkapi profil alumni Anda terlebih dahulu sebelum mendaftar kegiatan.');
         }
 
-        $event = Event::visibleTo($user)->active()->findOrFail($id);
+        $event = Event::visibleTo($user)->active()->where('slug', $slug)->firstOrFail();
 
         $exists = EventParticipant::where('event_id', $event->id)
             ->where('user_id', $user->id)
@@ -68,12 +79,16 @@ class EventController extends Controller
             return back()->with('error', 'Anda sudah terdaftar pada kegiatan ini.');
         }
 
-        EventParticipant::create([
-            'event_id' => $event->id,
-            'user_id' => $user->id,
-            'school_id' => $user->school_id,
-            'status' => 'registered',
-        ]);
+        try {
+            EventParticipant::create([
+                'event_id' => $event->id,
+                'user_id' => $user->id,
+                'school_id' => $user->school_id,
+                'status' => 'registered',
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return back()->with('error', 'Anda sudah terdaftar pada kegiatan ini.');
+        }
 
         return redirect()
             ->route('alumni.events.mine')
@@ -88,6 +103,20 @@ class EventController extends Controller
             ->paginate(10);
 
         return view('alumni.events.mine', compact('participants'));
+    }
+
+    public function ticket(Request $request, string $ticketCode): View
+    {
+        $participant = EventParticipant::with([
+            'event.school',
+            'user.school',
+            'user.alumniProfile.major',
+        ])
+            ->where('user_id', $request->user()->id)
+            ->where('ticket_code', $ticketCode)
+            ->firstOrFail();
+
+        return view('alumni.events.ticket', compact('participant'));
     }
 
     public function cancelRegistration(Request $request, int $id): RedirectResponse

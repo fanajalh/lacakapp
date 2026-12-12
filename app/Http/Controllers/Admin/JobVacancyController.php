@@ -8,6 +8,7 @@ use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class JobVacancyController extends Controller
@@ -112,6 +113,27 @@ class JobVacancyController extends Controller
         $job->update(['is_active' => ! $job->is_active]);
 
         return back()->with('success', 'Status lowongan diperbarui.');
+    }
+
+    public function toggleHrdLink(Request $request, JobVacancy $job): RedirectResponse
+    {
+        $this->authorizeOwner($request, $job);
+
+        if ($request->boolean('regenerate')) {
+            $job->hrd_token = Str::random(40);
+            $job->hrd_token_enabled = true;
+            $job->save();
+
+            return back()->with('success', 'Link review HRD baru berhasil dibuat & diaktifkan.');
+        }
+
+        $job->ensureHrdToken();
+        $job->hrd_token_enabled = ! $job->hrd_token_enabled;
+        $job->save();
+
+        return back()->with('success', $job->hrd_token_enabled
+            ? 'Link review HRD diaktifkan. Bagikan tautan ke HRD perusahaan.'
+            : 'Link review HRD dinonaktifkan.');
     }
 
     public function destroy(Request $request, JobVacancy $job): RedirectResponse

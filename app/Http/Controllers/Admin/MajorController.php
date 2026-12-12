@@ -18,15 +18,47 @@ class MajorController extends Controller
     {
         $user = $request->user();
         $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
+        $schoolId = $user->isSuperAdmin() ? (int) $request->query('school_id', 0) : 0;
+        $search = trim((string) $request->query('search', ''));
+        $escapedSearch = addcslashes($search, '%_\\');
 
         $majors = MasterMajor::with('school')
             ->withCount('alumniProfiles')
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id))
+            ->when($user->isSuperAdmin() && $schoolId > 0, fn ($q) => $q->where('school_id', $schoolId))
+            ->when($search !== '', function ($q) use ($escapedSearch) {
+                $q->where(function ($sub) use ($escapedSearch) {
+                    $sub->where('code', 'like', "%{$escapedSearch}%")
+                        ->orWhere('name', 'like', "%{$escapedSearch}%");
+                });
+            })
             ->orderBy('school_id')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('admin.majors.index', compact('majors', 'schools'));
+        $schoolBreakdown = collect();
+        if ($user->isSuperAdmin()) {
+            $schoolMap = $schools->keyBy('id');
+            $schoolBreakdown = MasterMajor::query()
+                ->selectRaw('school_id, COUNT(*) as total')
+                ->groupBy('school_id')
+                ->get()
+                ->map(function ($row) use ($schoolMap): array {
+                    $school = $schoolMap->get((int) $row->school_id);
+
+                    return [
+                        'school_id' => (int) $row->school_id,
+                        'code' => $school?->code ?? 'SMK',
+                        'name' => $school?->name ?? 'Sekolah',
+                        'total' => (int) $row->total,
+                    ];
+                })
+                ->sortBy('name')
+                ->values();
+        }
+
+        return view('admin.majors.index', compact('majors', 'schools', 'schoolBreakdown', 'schoolId', 'search'));
     }
 
     public function store(Request $request): RedirectResponse

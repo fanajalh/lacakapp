@@ -3,7 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Lacak.app — Portal BKK & Tracer Study SMK')</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/logo-lacak.svg') }}">
+    <title>@yield('title', 'Lacak.app | Portal BKK & Tracer Study SMK')</title>
+    <meta name="description" content="@yield('meta_description', 'Lacak.app adalah portal BKK dan Tracer Study SMK untuk melamar lowongan kerja mitra industri, ikut Job Fair, dan mendata keterserapan lulusan.')">
+    <meta name="robots" content="@yield('meta_robots', 'index, follow')">
+    <link rel="canonical" href="@yield('canonical_url', url()->current())">
+    <meta property="og:site_name" content="Lacak.app">
+    <meta property="og:locale" content="id_ID">
+    <meta property="og:type" content="@yield('og_type', 'website')">
+    <meta property="og:title" content="@yield('title', 'Lacak.app | Portal BKK & Tracer Study SMK')">
+    <meta property="og:description" content="@yield('meta_description', 'Lacak.app adalah portal BKK dan Tracer Study SMK untuk melamar lowongan kerja mitra industri, ikut Job Fair, dan mendata keterserapan lulusan.')">
+    <meta property="og:url" content="@yield('canonical_url', url()->current())">
+    <meta property="og:image" content="@yield('og_image', asset('images/bkk-career-banner.jpg'))">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="@yield('title', 'Lacak.app | Portal BKK & Tracer Study SMK')">
+    <meta name="twitter:description" content="@yield('meta_description', 'Lacak.app adalah portal BKK dan Tracer Study SMK untuk melamar lowongan kerja mitra industri, ikut Job Fair, dan mendata keterserapan lulusan.')">
+    <meta name="twitter:image" content="@yield('og_image', asset('images/bkk-career-banner.jpg'))">
+    @stack('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,16 +48,19 @@
             cursor: pointer;
         }
     </style>
+    @include('partials.scrollbar-styles')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script defer src="{{ asset('js/spa-nav.js') }}"></script>
+    <script defer src="{{ asset('js/ux-helpers.js') }}"></script>
 </head>
 <body data-spa-layout="app" class="min-h-screen bg-white text-[#0f172a] antialiased flex flex-col">
+    @include('partials.page-loader')
     {{-- Sticky Top Navbar (ikut scroll di semua halaman publik) --}}
     <header x-data="{ mobileOpen: false }" @spa-navigated.window="mobileOpen = false" class="sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-slate-300 px-4 sm:px-6 lg:px-8">
         <div class="max-w-[1360px] mx-auto border-x border-slate-300 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-bold text-[#0f172a] text-sm sm:text-base tracking-tight shrink-0">
-                <span class="inline-flex h-8 w-8 items-center justify-center bg-[#0f172a] text-white font-extrabold text-xs">L</span>
+                <img src="{{ asset('images/logo-lacak.svg') }}" alt="Lacak.app" class="h-8 w-8 border border-slate-300 shrink-0">
                 <span>Lacak.app</span>
             </a>
 
@@ -107,11 +127,11 @@
                 <div class="lg:col-span-4 p-8 sm:p-10 bg-[#fafbfc] flex flex-col justify-between gap-6">
                     <div class="space-y-3">
                         <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-[#0f172a] font-bold text-base tracking-tight">
-                            <span class="inline-flex h-8 w-8 items-center justify-center bg-[#0f172a] text-white font-extrabold text-xs">L</span>
+                            <img src="{{ asset('images/logo-lacak.svg') }}" alt="Lacak.app" class="h-8 w-8 border border-slate-300 shrink-0">
                             <span>Lacak.app</span>
                         </a>
                         <p class="text-xs sm:text-sm text-[#64748b] leading-relaxed">
-                            Platform BKK &amp; Tracer Study SMK multi-sekolah untuk berita karier, bursa kerja, job fair, dan pelacakan keterserapan lulusan.
+                            Portal BKK dan Tracer Study SMK untuk lowongan kerja mitra industri, jadwal Job Fair, dan rekap data lulusan.
                         </p>
                     </div>
                 </div>
@@ -144,25 +164,55 @@
                         </ul>
                     </div>
                     <div class="bg-white p-6 xl:p-7 space-y-3">
-                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#0f172a]">BKK SMK</h2>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-[#0f172a]">Informasi &amp; Legal</h2>
                         <ul class="space-y-2.5 text-xs text-[#475569]">
-                            <li>Super Admin Pusat</li>
-                            <li>Admin BKK Sekolah</li>
-                            <li>Export Excel (.xlsx)</li>
-                            <li>Multi-Tenant Aman</li>
+                            <li><a href="{{ route('public.legal.privacy') }}" class="hover:text-[#0084f4] transition">Kebijakan Privasi</a></li>
+                            <li><a href="{{ route('public.legal.terms') }}" class="hover:text-[#0084f4] transition">Syarat &amp; Ketentuan</a></li>
+                            <li><a href="{{ route('public.sitemap') }}" data-no-spa class="hover:text-[#0084f4] transition">Sitemap XML</a></li>
                         </ul>
                     </div>
                 </div>
             </div>
 
             <div class="border-t border-slate-300 px-8 py-5 bg-[#fafbfc] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#64748b]">
-                <p>&copy; {{ date('Y') }} Lacak.app &mdash; BKK &amp; Tracer Study SMK Multi-Sekolah.</p>
-                <p>Laravel Blade Monolith Edition</p>
+                <p>&copy; {{ date('Y') }} Lacak.app | Portal BKK &amp; Tracer Study SMK.</p>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('public.legal.privacy') }}" class="hover:text-[#0084f4] transition">Kebijakan Privasi</a>
+                    <a href="{{ route('public.legal.terms') }}" class="hover:text-[#0084f4] transition">Syarat &amp; Ketentuan</a>
+                </div>
             </div>
         </div>
     </footer>
 
+    @include('partials.modals')
+
     <script>
+        window.lacakCopyText = async function (text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {}
+            }
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            let ok = false;
+            try {
+                ok = document.execCommand('copy');
+            } catch (e) {
+                ok = false;
+            }
+            document.body.removeChild(ta);
+            return ok;
+        };
+
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) window.lucide.createIcons();
         });

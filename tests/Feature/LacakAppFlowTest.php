@@ -42,16 +42,17 @@ class LacakAppFlowTest extends TestCase
         $this->get('/berita/'.$article->slug)->assertOk()->assertSee($article->title);
 
         $job = JobVacancy::firstOrFail();
-        $this->get('/lowongan-kerja/'.$job->id)->assertOk()->assertSee($job->title);
+        $this->get('/lowongan-kerja/'.$job->slug)->assertOk()->assertSee($job->title);
 
         $event = Event::firstOrFail();
-        $this->get('/job-fair/'.$event->id)->assertOk()->assertSee($event->title);
+        $this->get('/job-fair/'.$event->slug)->assertOk()->assertSee($event->title);
     }
 
     public function test_alumni_register_otp_verify_profile_tracer_job_and_event_flow(): void
     {
         Mail::fake();
         Storage::fake('public');
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
 
         $school = School::firstOrFail();
@@ -134,7 +135,7 @@ class LacakAppFlowTest extends TestCase
         $job = JobVacancy::active()->visibleTo($user)->firstOrFail();
         $cv = UploadedFile::fake()->create('cv-andi.pdf', 120, 'application/pdf');
 
-        $this->post(route('alumni.jobs.apply', $job->id), [
+        $this->post(route('alumni.jobs.apply', $job->slug), [
             'cv' => $cv,
             'cover_letter' => 'Mohon dipertimbangkan.',
         ])->assertRedirect(route('alumni.applications'));
@@ -152,7 +153,7 @@ class LacakAppFlowTest extends TestCase
 
         // 6. Daftar Event
         $event = Event::active()->visibleTo($user)->firstOrFail();
-        $this->post(route('alumni.events.register', $event->id))
+        $this->post(route('alumni.events.register', $event->slug))
             ->assertRedirect(route('alumni.events.mine'));
 
         $this->assertDatabaseHas('event_participants', [
@@ -322,6 +323,7 @@ class LacakAppFlowTest extends TestCase
     public function test_alumni_crud_update_and_cancel_actions(): void
     {
         Storage::fake('public');
+        Storage::fake('local');
         $this->seed(DatabaseSeeder::class);
 
         $alumni = User::where('role', 'alumni')->whereHas('alumniProfile')->firstOrFail();
@@ -355,7 +357,7 @@ class LacakAppFlowTest extends TestCase
         $appliedJobIds = JobApplication::where('user_id', $alumni->id)->pluck('job_vacancy_id');
         $job = JobVacancy::active()->visibleTo($alumni)->whereNotIn('id', $appliedJobIds)->firstOrFail();
 
-        $this->actingAs($alumni)->post(route('alumni.jobs.apply', $job->id), [
+        $this->actingAs($alumni)->post(route('alumni.jobs.apply', $job->slug), [
             'cv' => UploadedFile::fake()->create('cv1.pdf', 100, 'application/pdf'),
             'cover_letter' => 'Surat awal',
         ])->assertRedirect(route('alumni.applications'));
@@ -382,7 +384,7 @@ class LacakAppFlowTest extends TestCase
         $joinedEventIds = EventParticipant::where('user_id', $alumni->id)->pluck('event_id');
         $event = Event::active()->visibleTo($alumni)->whereNotIn('id', $joinedEventIds)->firstOrFail();
 
-        $this->actingAs($alumni)->post(route('alumni.events.register', $event->id))->assertRedirect(route('alumni.events.mine'));
+        $this->actingAs($alumni)->post(route('alumni.events.register', $event->slug))->assertRedirect(route('alumni.events.mine'));
         $participant = EventParticipant::where('user_id', $alumni->id)->where('event_id', $event->id)->firstOrFail();
 
         $this->actingAs($alumni)->delete(route('alumni.events.cancel', $participant->id))->assertRedirect();

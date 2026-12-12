@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Tracer Study Alumni — Lacak.app')
+@section('title', 'Tracer Study Alumni | Lacak.app')
 @section('page_title', 'Kuesioner Tracer Study')
 
 @section('content')
@@ -48,10 +48,8 @@
                     ] as [$val, $label, $desc])
                         <label class="cursor-pointer p-4 transition flex flex-col gap-1"
                             :class="status === '{{ $val }}' ? 'bg-[#0f172a] text-white' : 'bg-white text-[#0f172a] hover:bg-[#fafbfc]'">
-                            <div class="flex items-center justify-between">
-                                <span class="text-sm font-bold">{{ $label }}</span>
-                                <input type="radio" name="status" value="{{ $val }}" x-model="status" class="text-[#0084f4]">
-                            </div>
+                            <input type="radio" name="status" value="{{ $val }}" x-model="status" class="sr-only">
+                            <span class="text-sm font-bold">{{ $label }}</span>
                             <span class="text-[11px]" :class="status === '{{ $val }}' ? 'text-slate-300' : 'text-[#64748b]'">{{ $desc }}</span>
                         </label>
                     @endforeach
@@ -211,7 +209,7 @@
                     Simpan Data Tracer Study
                 </button>
                 @if($submission)
-                    <button type="submit" form="delete-tracer-form" onclick="return confirm('Hapus data Tracer Study Anda saat ini?')"
+                    <button type="submit" form="delete-tracer-form" data-confirm="Hapus data Tracer Study Anda saat ini?" data-confirm-title="Hapus Laporan Tracer" data-confirm-label="Ya, Hapus"
                         class="border border-rose-300 bg-rose-50 hover:bg-[#be123c] text-[#be123c] hover:text-white px-4 py-2.5 text-xs font-semibold transition cursor-pointer">
                         Hapus Laporan Tracer
                     </button>

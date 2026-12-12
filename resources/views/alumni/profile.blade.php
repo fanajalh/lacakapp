@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Profil & Pengalaman — Lacak.app')
+@section('title', 'Profil & Pengalaman | Lacak.app')
 @section('page_title', 'Profil Profesional & Pengalaman Alumni')
 
 @section('content')
@@ -12,17 +12,36 @@
         </div>
         <form method="POST" action="{{ route('alumni.profile.update') }}" enctype="multipart/form-data" class="p-6 space-y-4">
             @csrf
-            <div class="flex items-center gap-4 pb-4 border-b border-slate-200">
-                @if($profile?->avatar_url)
-                    <img src="{{ asset('storage/' . $profile->avatar_url) }}" alt="Avatar" class="h-16 w-16 object-cover border border-slate-300">
-                @else
-                    <div class="flex h-16 w-16 items-center justify-center bg-[#0084f4] text-xl font-bold text-white">
-                        {{ strtoupper(substr($user->name, 0, 1)) }}
-                    </div>
-                @endif
-                <div class="flex-1">
-                    <label class="block text-xs font-bold text-[#0f172a] mb-1">Foto Profil (JPG/PNG, maks 2 MB)</label>
-                    <input type="file" name="avatar" accept="image/*" class="text-xs text-[#64748b] file:mr-3 file:border file:border-slate-300 file:bg-[#fafbfc] file:px-3 file:py-1.5 file:font-semibold file:text-[#0f172a]">
+            <div class="flex items-center gap-4 pb-4 border-b border-slate-200"
+                x-data="{
+                    savedUrl: @js($profile?->avatar_url ? asset('storage/' . $profile->avatar_url) : null),
+                    previewUrl: @js($profile?->avatar_url ? asset('storage/' . $profile->avatar_url) : null),
+                    hasNewPhoto: false,
+                    onPickAvatar(e) {
+                        const file = e.target.files?.[0];
+                        if (!file) {
+                            this.hasNewPhoto = false;
+                            this.previewUrl = this.savedUrl;
+                            return;
+                        }
+                        if (this.previewUrl && this.previewUrl.startsWith('blob:')) {
+                            URL.revokeObjectURL(this.previewUrl);
+                        }
+                        this.previewUrl = URL.createObjectURL(file);
+                        this.hasNewPhoto = true;
+                    }
+                }">
+                <img x-show="previewUrl" x-cloak :src="previewUrl" alt="Avatar" class="h-16 w-16 object-cover border border-slate-300 shrink-0">
+                <div x-show="!previewUrl" class="flex h-16 w-16 items-center justify-center bg-[#0084f4] text-xl font-bold text-white shrink-0">
+                    {{ strtoupper(substr($user->name, 0, 1)) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <label class="block text-xs font-bold text-[#0f172a] mb-1">Foto Profil (JPG/PNG/WEBP, maks 2 MB)</label>
+                    <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" @change="onPickAvatar($event)"
+                        class="text-xs text-[#64748b] file:mr-3 file:border file:border-slate-300 file:bg-[#fafbfc] file:px-3 file:py-1.5 file:font-semibold file:text-[#0f172a] cursor-pointer">
+                    <p x-show="hasNewPhoto" x-cloak class="mt-1.5 text-[11px] font-semibold text-[#0084f4]">
+                        Preview foto baru aktif. Klik "Simpan Profil Alumni" untuk menyimpan.
+                    </p>
                 </div>
             </div>
 
@@ -43,8 +62,8 @@
                     <x-ui.dropdown-select
                         name="major_id"
                         :value="old('major_id', $profile?->major_id)"
-                        placeholder="-- Pilih Jurusan --"
-                        :options="$majors->mapWithKeys(fn($m) => [$m->id => $m->code . ' — ' . $m->name])->all()"
+                        placeholder="Pilih Jurusan"
+                        :options="$majors->mapWithKeys(fn($m) => [$m->id => $m->code . ' / ' . $m->name])->all()"
                         :required="true"
                         size="lg"
                     />
@@ -132,8 +151,9 @@
                             <label class="block text-xs font-bold text-[#0f172a] mb-1">Deskripsi</label>
                             <textarea name="description" rows="2" class="w-full border border-slate-300 px-3 py-2 text-sm"></textarea>
                         </div>
-                        <button type="submit" class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-2.5 text-xs font-semibold transition cursor-pointer">
-                            + Tambah Pengalaman
+                        <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 bg-[#0f172a] hover:bg-[#0084f4] text-white py-2.5 text-xs font-semibold transition cursor-pointer">
+                            <i data-lucide="plus" class="h-3.5 w-3.5"></i>
+                            <span>Tambah Pengalaman</span>
                         </button>
                     </form>
                 @endif
@@ -151,7 +171,7 @@
                             <div>
                                 <p class="text-sm font-bold text-[#0f172a]">{{ $exp->position }}</p>
                                 <p class="text-xs font-semibold text-[#0084f4]">{{ $exp->company_name }}</p>
-                                <p class="text-[11px] text-[#64748b] mt-0.5">{{ $exp->start_date->format('M Y') }} — {{ $exp->is_current ? 'Sekarang' : ($exp->end_date?->format('M Y') ?? '-') }}</p>
+                                <p class="text-[11px] text-[#64748b] mt-0.5">{{ $exp->start_date->format('M Y') }} s.d. {{ $exp->is_current ? 'Sekarang' : ($exp->end_date?->format('M Y') ?? '-') }}</p>
                                 @if($exp->description)<p class="text-xs text-[#64748b] mt-1.5">{{ $exp->description }}</p>@endif
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
@@ -159,7 +179,7 @@
                                     <i data-lucide="pencil" class="h-3 w-3"></i>
                                     <span x-text="editingExpId === {{ $exp->id }} ? 'Tutup' : 'Edit'">Edit</span>
                                 </button>
-                                <form method="POST" action="{{ route('alumni.experiences.destroy', $exp->id) }}" onsubmit="return confirm('Hapus pengalaman ini?')">
+                                <form method="POST" action="{{ route('alumni.experiences.destroy', $exp->id) }}" data-confirm="Hapus pengalaman ini?" data-confirm-title="Hapus Pengalaman" data-confirm-label="Ya, Hapus">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
                                         <i data-lucide="trash-2" class="h-3 w-3"></i>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Lacak.app — Portal BKK & Tracer Study Multi-Sekolah SMK')
+@section('title', 'Lacak.app | Portal BKK & Tracer Study SMK')
+@section('meta_description', 'Portal resmi BKK SMK untuk pendataan Tracer Study, lowongan kerja mitra industri, dan jadwal Job Fair sekolah.')
 
 @section('content')
 @php
@@ -35,11 +36,11 @@
                     </span>
 
                     <h1 class="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold tracking-[-0.035em] leading-[1.06] text-[#0f172a]">
-                        Isi Tracer Study &amp; Lamar Kerja BKK Lebih Mudah.
+                        Lacak Karier Alumni &amp; Cari Kerja Resmi BKK SMK.
                     </h1>
 
                     <p class="text-sm sm:text-base text-[#64748b] leading-relaxed max-w-xl text-justify">
-                        Satu portal resmi untuk lulusan berbagai SMK. Laporkan status setelah lulus, baca berita karier, unggah CV pada lowongan BKK, dan ikuti Job Fair sekolah.
+                        Portal resmi BKK SMK untuk pendataan Tracer Study, melamar lowongan kerja mitra industri, dan daftar Job Fair sekolah tanpa biaya.
                     </p>
 
                     <div class="max-w-xl space-y-3 pt-2">
@@ -175,7 +176,7 @@
                     <article class="group bg-white flex flex-col justify-between hover:bg-[#fafbfc] transition">
                         <div class="relative h-56 bg-slate-100 border-b border-slate-300 overflow-hidden shrink-0">
                             <img src="{{ !empty($job->images) && isset($job->images[0]) ? asset('storage/' . $job->images[0]) : asset('images/bkk-career-banner.jpg') }}"
-                                alt="{{ $job->title }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                alt="{{ $job->title }}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                             <span class="absolute top-4 left-4 bg-white/95 border border-slate-300 px-2.5 py-0.5 text-[11px] font-bold text-[#0084f4]">
                                 {{ $job->school?->code ?? 'BKK PUSAT' }}
                             </span>
@@ -184,12 +185,12 @@
                             <div class="space-y-2.5">
                                 <p class="text-xs font-bold text-[#0084f4]">{{ $job->company_name }}</p>
                                 <h3 class="text-xl font-bold text-[#0f172a] leading-snug group-hover:text-[#0084f4] transition">
-                                    <a href="{{ route('public.jobs.show', $job->id) }}">{{ $job->title }}</a>
+                                    <a href="{{ route('public.jobs.show', $job->slug) }}">{{ $job->title }}</a>
                                 </h3>
                                 <p class="text-xs sm:text-sm text-[#64748b] leading-relaxed line-clamp-4 text-justify">{{ $job->description }}</p>
                             </div>
                             <div class="pt-4 border-t border-slate-300 flex items-center justify-between gap-3">
-                                <a href="{{ route('public.jobs.show', $job->id) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-[#0084f4] group-hover:bg-[#0084f4] group-hover:text-white transition">
+                                <a href="{{ route('public.jobs.show', $job->slug) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-[#0084f4] group-hover:bg-[#0084f4] group-hover:text-white transition">
                                     <i data-lucide="chevron-right" class="h-4 w-4"></i>
                                 </a>
                                 <span class="text-xs font-semibold text-[#64748b]">{{ $job->location ?? 'Indonesia' }} &middot; Batas {{ $job->expires_at?->format('d M Y') ?? 'Terbuka' }}</span>
@@ -220,10 +221,10 @@
             <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-300">
                 <div class="lg:col-span-5 bg-[#fafbfc] flex flex-col justify-between">
                     <div class="p-8 sm:p-12 space-y-3">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0084f4]">Multi-Tenant Sekolah</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-[#0084f4]">Jaringan Sekolah</span>
                         <h2 class="text-2xl sm:text-3xl font-bold text-[#0f172a]">SMK yang Tergabung</h2>
                         <p class="text-xs sm:text-sm text-[#64748b] leading-relaxed">
-                            Satu platform dipakai bersama oleh berbagai SMK dengan ruang data dan Admin BKK terpisah untuk masing-masing sekolah.
+                            Dipakai bersama oleh beberapa SMK dengan data alumni dan Admin BKK terpisah untuk tiap sekolah.
                         </p>
                     </div>
                     <div class="border-t border-slate-300 divide-y divide-slate-300 bg-white">
@@ -249,11 +250,11 @@
                                     <span class="text-[#64748b]">&middot; {{ $event->school?->name ?? 'BKK Pusat' }}</span>
                                 </div>
                                 <h3 class="text-lg font-bold text-[#0f172a] group-hover:text-[#0084f4] transition">
-                                    <a href="{{ route('public.jobfair.show', $event->id) }}">{{ $event->title }}</a>
+                                    <a href="{{ route('public.jobfair.show', $event->slug) }}">{{ $event->title }}</a>
                                 </h3>
                                 <p class="text-xs sm:text-sm text-[#64748b] line-clamp-2">{{ $event->description }}</p>
                             </div>
-                            <a href="{{ route('public.jobfair.show', $event->id) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-[#0084f4] group-hover:bg-[#0084f4] group-hover:text-white transition shrink-0">
+                            <a href="{{ route('public.jobfair.show', $event->slug) }}" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 text-[#0084f4] group-hover:bg-[#0084f4] group-hover:text-white transition shrink-0">
                                 <i data-lucide="chevron-right" class="h-4 w-4"></i>
                             </a>
                         </article>
@@ -273,7 +274,7 @@
                     <div class="space-y-3">
                         <span class="text-xs font-bold text-[#0084f4]">04 / FAQ</span>
                         <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#0f172a] leading-tight">Pertanyaan Umum</h2>
-                        <p class="text-sm text-[#64748b] leading-relaxed">Jawaban singkat seputar pendaftaran alumni, Tracer Study, dan penggunaan portal BKK multi-sekolah.</p>
+                        <p class="text-sm text-[#64748b] leading-relaxed">Informasi singkat seputar pendaftaran alumni, pengisian Tracer Study, dan layanan BKK sekolah.</p>
                     </div>
                     <div class="flex flex-wrap gap-3">
                         <x-ui.arrow-link :href="route('register')" variant="button-primary" class="px-5 py-3">Daftar Sebagai Alumni</x-ui.arrow-link>

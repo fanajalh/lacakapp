@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\AlumniProfile;
 use App\Models\JobApplication;
+use App\Services\PrivateDocumentStorage;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentController extends Controller
 {
+    public function __construct(protected PrivateDocumentStorage $documentStorage) {}
+
     public function applicationCv(Request $request, JobApplication $application): BinaryFileResponse
     {
         $user = $request->user();
@@ -22,16 +24,10 @@ class DocumentController extends Controller
             abort(403, 'Anda tidak memiliki akses ke berkas CV ini.');
         }
 
-        $path = $application->cv_url;
-        if (! $path || ! Storage::disk('public')->exists($path)) {
-            abort(404, 'Berkas CV tidak ditemukan di server.');
-        }
-
-        $fullPath = Storage::disk('public')->path($path);
-
-        return response()->file($fullPath, [
-            'Content-Disposition' => 'inline; filename="'.basename($fullPath).'"',
-        ]);
+        return $this->documentStorage->inlineResponse(
+            $application->cv_url,
+            'Berkas CV tidak ditemukan di server.'
+        );
     }
 
     public function alumniResume(Request $request, AlumniProfile $profile): BinaryFileResponse
@@ -46,15 +42,9 @@ class DocumentController extends Controller
             abort(403, 'Anda tidak memiliki akses ke resume ini.');
         }
 
-        $path = $profile->resume_url;
-        if (! $path || ! Storage::disk('public')->exists($path)) {
-            abort(404, 'Berkas resume tidak ditemukan di server.');
-        }
-
-        $fullPath = Storage::disk('public')->path($path);
-
-        return response()->file($fullPath, [
-            'Content-Disposition' => 'inline; filename="'.basename($fullPath).'"',
-        ]);
+        return $this->documentStorage->inlineResponse(
+            $profile->resume_url,
+            'Berkas resume tidak ditemukan di server.'
+        );
     }
 }

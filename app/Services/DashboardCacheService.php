@@ -9,9 +9,11 @@ use App\Models\JobApplication;
 use App\Models\JobVacancy;
 use App\Models\MasterMajor;
 use App\Models\School;
+use App\Models\SiteSetting;
 use App\Models\TracerSubmission;
 use App\Models\TracerWork;
 use App\Models\User;
+use Illuminate\Cache\FileStore;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
@@ -151,6 +153,137 @@ class DashboardCacheService
         });
 
         return MasterMajor::hydrate($rows);
+    }
+
+    public function getPublicContentVersion(): string
+    {
+        $globalVer = $this->getVersion(self::VER_GLOBAL);
+        $sharedVer = $this->getVersion(self::VER_SHARED_CONTENT);
+
+        return "v{$globalVer}-{$sharedVer}";
+    }
+
+    /**
+     * Cache hasil ringkasan analitik (plain array, aman serializable_classes = false).
+     *
+     * @param  array{school_id: int, graduation_year: int, date_from: string, date_to: string}  $filters
+     * @param  callable(): array<string, mixed>  $builder
+     * @return array<string, mixed>
+     */
+    public function rememberAnalyticsSummary(User $user, array $filters, callable $builder): array
+    {
+        $effectiveSchoolId = $user->isSuperAdmin() ? (int) $filters['school_id'] : (int) $user->school_id;
+        $ver = $effectiveSchoolId > 0 && ! $user->isSuperAdmin()
+            ? $this->getVersion($this->schoolVersionKey($effectiveSchoolId))
+            : $this->getVersion(self::VER_GLOBAL);
+        $scope = $user->isSuperAdmin() ? 'super' : 'school_'.$effectiveSchoolId;
+        $hash = md5(json_encode([$effectiveSchoolId, $filters['graduation_year'], $filters['date_from'], $filters['date_to']]));
+        $key = "lacak:analytics:summary:{$scope}:{$hash}:v{$ver}";
+
+        return $this->rememberWithLock($key, self::CACHE_TTL_SECONDS, $builder);
+    }
+
+    /**
+     * Cache feed publik halaman beranda (lowongan, kegiatan, berita terbaru).
+     *
+     * @param  callable(): array<string, mixed>  $builder
+     * @return array<string, mixed>
+     */
+    public function rememberPublicHomeFeed(callable $builder): array
+    {
+        $today = Carbon::now()->toDateString();
+        $ver = $this->getPublicContentVersion();
+
+        return $this->rememberWithLock("lacak:home:feed:{$today}:{$ver}", self::CACHE_TTL_SECONDS, $builder);
+    }
+
+    /**
+     * Cache XML sitemap publik hingga ada konten baru/diubah.
+     *
+     * @param  callable(): string  $builder
+     */
+    public function rememberSitemapXml(callable $builder): string
+    {
+        $today = Carbon::now()->toDateString();
+        $ver = $this->getPublicContentVersion();
+
+        return (string) $this->rememberWithLock("lacak:public:sitemap:{$today}:{$ver}", self::CACHE_TTL_SECONDS, $builder);
+    }
+
+    /**
+     * Cache ringkasan grup sekolah di halaman Manajemen Pengguna Super Admin.
+     *
+     * @param  callable(): array<int, array<string, mixed>>  $builder
+     * @return array<int, array<string, mixed>>
+     */
+    public function rememberAdminUserGroups(callable $builder): array
+    {
+        $ver = $this->getVersion(self::VER_GLOBAL);
+        $schoolVer = $this->getVersion(self::VER_SCHOOLS);
+
+        return $this->rememberWithLock("lacak:admin:user_groups:v{$ver}:s{$schoolVer}", self::CACHE_TTL_SECONDS, $builder);
+    }
+
+    /**
+     * Cache ringkasan jumlah alumni per sekolah di halaman Profil Alumni Super Admin.
+     *
+     * @param  callable(): array<int, array<string, mixed>>  $builder
+     * @return array<int, array<string, mixed>>
+     */
+    public function rememberAdminAlumniBreakdown(callable $builder): array
+    {
+        $ver = $this->getVersion(self::VER_GLOBAL);
+        $schoolVer = $this->getVersion(self::VER_SCHOOLS);
+
+        return $this->rememberWithLock("lacak:admin:alumni_breakdown:v{$ver}:s{$schoolVer}", self::CACHE_TTL_SECONDS, $builder);
+    }
+
+    /**
+     * Ambil dokumen legal (Kebijakan Privasi / Syarat & Ketentuan) dari cache.
+     *
+     * @return array{key: string, title: string, content: string, updated_at: string|null}
+     */
+    public function getLegalDocument(string $key): array
+    {
+        $ver = $this->getVersion(self::VER_GLOBAL);
+
+        return $this->rememberWithLock("lacak:legal:{$key}:v{$ver}", self::MASTER_TTL_SECONDS, function () use ($key): array {
+            $defaults = SiteSetting::defaults()[$key] ?? ['title' => 'Informasi', 'content' => ''];
+            $row = SiteSetting::where('key', $key)->first(['key', 'title', 'content', 'updated_at']);
+
+            return [
+                'key' => $key,
+                'title' => $row?->title ?: $defaults['title'],
+                'content' => $row?->content ?: $defaults['content'],
+                'updated_at' => $row?->updated_at?->toIso8601String(),
+            ];
+        });
+    }
+
+    /**
+     * Ambil konfigurasi SMTP email dari cache agar tidak memicu query pada setiap request.
+     *
+     * @return array<string, mixed>
+     */
+    public function getSmtpConfig(): array
+    {
+        $ver = $this->getVersion(self::VER_GLOBAL);
+
+        return $this->rememberWithLock("lacak:smtp:v{$ver}", self::MASTER_TTL_SECONDS, function (): array {
+            $defaults = SiteSetting::smtpDefaults();
+            $raw = SiteSetting::where('key', SiteSetting::KEY_SMTP)->value('content');
+
+            if (! is_string($raw) || trim($raw) === '') {
+                return $defaults;
+            }
+
+            $decoded = json_decode($raw, true);
+            if (! is_array($decoded)) {
+                return $defaults;
+            }
+
+            return array_merge($defaults, $decoded);
+        });
     }
 
     public function invalidateGlobal(): void
@@ -323,18 +456,31 @@ class DashboardCacheService
     }
 
     /**
-     * Anti-stampede caching memakai atomic lock + double-checked read.
+     * Anti-stampede caching memakai atomic lock + double-checked read (aman di Windows NTFS).
      */
     protected function rememberWithLock(string $key, int $ttlSeconds, callable $callback): mixed
     {
-        $cached = Cache::get($key);
-        if ($cached !== null) {
-            return $cached;
+        try {
+            $cached = Cache::get($key);
+            if ($cached !== null) {
+                return $cached;
+            }
+        } catch (\Throwable) {
+            // Abaikan kegagalan sementara file lock pada Windows NTFS
         }
 
-        if (! Cache::getStore() instanceof LockProvider) {
+        $store = Cache::getStore();
+        // FileLock pada Windows NTFS memicu fopen Permission denied saat multi-thread Apache padat
+        $canUseLock = $store instanceof LockProvider
+            && ! (PHP_OS_FAMILY === 'Windows' && $store instanceof FileStore);
+
+        if (! $canUseLock) {
             $value = $callback();
-            Cache::put($key, $value, $ttlSeconds);
+            try {
+                Cache::put($key, $value, $ttlSeconds);
+            } catch (\Throwable) {
+                // Tetap kembalikan hasil tanpa error 500 jika terjadi kontensi file sementara
+            }
 
             return $value;
         }
@@ -351,20 +497,45 @@ class DashboardCacheService
 
                 return $value;
             });
-        } catch (LockTimeoutException) {
-            return Cache::get($key) ?? tap($callback(), fn (mixed $value) => Cache::put($key, $value, $ttlSeconds));
+        } catch (LockTimeoutException|\Throwable) {
+            try {
+                $existing = Cache::get($key);
+                if ($existing !== null) {
+                    return $existing;
+                }
+            } catch (\Throwable) {
+            }
+
+            $value = $callback();
+            try {
+                Cache::put($key, $value, $ttlSeconds);
+            } catch (\Throwable) {
+            }
+
+            return $value;
         }
     }
 
     protected function getVersion(string $versionKey): int
     {
-        return (int) Cache::get($versionKey, 1);
+        try {
+            return (int) Cache::get($versionKey, 1);
+        } catch (\Throwable) {
+            return 1;
+        }
     }
 
     protected function bumpVersion(string $versionKey): void
     {
-        if (! Cache::add($versionKey, 2, now()->addDays(30))) {
-            Cache::increment($versionKey);
+        try {
+            if (! Cache::add($versionKey, 2, now()->addDays(30))) {
+                Cache::increment($versionKey);
+            }
+        } catch (\Throwable) {
+            try {
+                Cache::put($versionKey, $this->getVersion($versionKey) + 1, now()->addDays(30));
+            } catch (\Throwable) {
+            }
         }
     }
 

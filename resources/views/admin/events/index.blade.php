@@ -1,6 +1,6 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Kegiatan & Event — Lacak.app Admin')
+@section('title', 'Kegiatan & Event | Lacak.app Admin')
 @section('page_title', 'Kegiatan & Pelatihan BKK')
 
 @section('content')
@@ -109,7 +109,12 @@
                                 <p class="text-xs text-[#64748b]">{{ \App\Models\Event::eventTypeLabels()[$event->event_type] ?? $event->event_type }} &middot; {{ $event->school?->code ?? 'PUSAT' }}</p>
                             </td>
                             <td class="px-5 py-3.5 text-xs text-[#64748b]">{{ $event->start_date->format('d M Y, H:i') }}</td>
-                            <td class="px-5 py-3.5 text-center font-bold tabular-nums">{{ $event->participants_count }}</td>
+                            <td class="px-5 py-3.5 text-center font-bold tabular-nums">
+                                <a href="{{ route('admin.participants.index', ['event_id' => $event->id]) }}"
+                                    class="inline-flex items-center gap-1 border border-sky-200 bg-[#f2f6fb] hover:border-[#0084f4] px-2.5 py-1 text-xs font-bold text-[#0084f4] transition">
+                                    <span>{{ $event->participants_count }} Peserta</span>
+                                </a>
+                            </td>
                             <td class="px-5 py-3.5 text-center">
                                 <span class="border px-2 py-0.5 text-[11px] font-bold {{ $event->is_active ? 'border-emerald-300 bg-emerald-50 text-[#16a34a]' : 'border-slate-300 bg-slate-100 text-[#64748b]' }}">
                                     {{ $event->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -126,7 +131,7 @@
                                             @csrf @method('PATCH')
                                             <button type="submit" class="inline-flex items-center gap-1 border border-sky-200 bg-[#f2f6fb] px-2.5 py-1.5 text-xs font-semibold text-[#0084f4] hover:bg-[#0084f4] hover:text-white hover:border-[#0084f4] transition cursor-pointer">{{ $event->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
                                         </form>
-                                        <form method="POST" action="{{ route('admin.events.destroy', $event) }}" onsubmit="return confirm('Hapus kegiatan ini?')" class="inline">
+                                        <form method="POST" action="{{ route('admin.events.destroy', $event) }}" data-confirm="Hapus kegiatan ini?" data-confirm-title="Hapus Kegiatan BKK" data-confirm-label="Ya, Hapus" class="inline">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
                                                 <i data-lucide="trash-2" class="h-3 w-3"></i>

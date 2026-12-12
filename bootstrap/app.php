@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Middleware\GuestPageCacheMiddleware;
+use App\Http\Middleware\ResponseCompressionMiddleware;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SecurityHeadersMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,9 +16,22 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $trustedProxies = env('TRUSTED_PROXIES');
+        if (is_string($trustedProxies) && trim($trustedProxies) !== '') {
+            $proxies = trim($trustedProxies) === '*'
+                ? '*'
+                : array_values(array_filter(array_map('trim', explode(',', $trustedProxies))));
+            $middleware->trustProxies(at: $proxies);
+        }
+
+        $middleware->web(append: [
+            SecurityHeadersMiddleware::class,
+            ResponseCompressionMiddleware::class,
+        ]);
+
         $middleware->alias([
             'role' => RoleMiddleware::class,
+            'guest.cache' => GuestPageCacheMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

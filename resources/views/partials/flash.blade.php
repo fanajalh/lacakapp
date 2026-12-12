@@ -19,13 +19,6 @@
     </div>
 @endif
 
-@if(session('dev_otp') && app()->isLocal())
-    <div class="border border-dashed border-[#0084f4] bg-[#f2f6fb] px-4 py-3 text-xs sm:text-sm text-[#0f172a]">
-        <p class="font-bold text-[#0084f4]">Mode Pengembangan Lokal (Tanpa SMTP)</p>
-        <p class="mt-1">Kode OTP Anda: <span class="inline-block border border-slate-300 bg-white px-2.5 py-0.5 font-mono text-base font-bold tracking-[0.25em] text-[#0f172a]">{{ session('dev_otp') }}</span> <span class="text-xs text-[#64748b]">(juga tercatat di <code>storage/logs/laravel.log</code>)</span></p>
-    </div>
-@endif
-
 @if($errors->any())
     <div class="border border-slate-300 border-l-4 border-l-[#be123c] bg-white px-4 py-3 text-xs sm:text-sm text-[#be123c]">
         <p class="font-bold mb-1">Periksa kembali input Anda:</p>

@@ -62,11 +62,13 @@ class TracerController extends Controller
             'business_type' => ['exclude_unless:status,wirausaha', 'required', 'string', 'max:255'],
         ]);
 
-        DB::transaction(function () use ($profile, $data) {
+        $schoolId = $profile->school_id ?? $request->user()->school_id;
+
+        DB::transaction(function () use ($profile, $data, $schoolId) {
             $submission = TracerSubmission::updateOrCreate(
                 ['alumni_profile_id' => $profile->id],
                 [
-                    'school_id' => $profile->school_id ?? $request->user()->school_id,
+                    'school_id' => $schoolId,
                     'status' => $data['status'],
                     'notes' => $data['status'] === 'belum_bekerja' ? ($data['notes'] ?? null) : null,
                     'submitted_at' => now(),

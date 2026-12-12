@@ -25,7 +25,6 @@ class DashboardController extends Controller
         $eventsCount = $user->eventParticipants()->count();
 
         $latestJobs = JobVacancy::with('school')
-            ->visibleTo($user)
             ->active()
             ->withExists(['jobApplications as is_applied' => fn ($q) => $q->where('user_id', $user->id)])
             ->latest()

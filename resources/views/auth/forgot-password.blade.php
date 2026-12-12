@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Lupa Kata Sandi — Lacak.app')
+@section('title', 'Lupa Kata Sandi | Lacak.app')
+@section('meta_robots', 'noindex, nofollow')
 
 @section('content')
 <div class="w-full bg-white border-b border-slate-300">
@@ -24,7 +25,8 @@
                     <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="nama@email.com"
                         class="w-full border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#0084f4] focus:outline-none">
                 </div>
-                <button type="submit" class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                <button type="submit" data-loading-text="Mengirim Kode OTP..."
+                    class="w-full bg-[#0f172a] hover:bg-[#0084f4] text-white py-3 text-xs sm:text-sm font-semibold transition cursor-pointer">
                     Kirim Kode OTP Reset
                 </button>
             </form>
