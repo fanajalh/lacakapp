@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Alumni;
 
 use App\Http\Controllers\Controller;
 use App\Models\AlumniProfile;
-use App\Models\MasterMajor;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +14,13 @@ use Illuminate\View\View;
 
 class ProfileController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function edit(Request $request): View
     {
         $user = $request->user()->load(['school', 'alumniProfile.experiences', 'alumniProfile.major']);
         $profile = $user->alumniProfile;
-        $majors = MasterMajor::where('school_id', $user->school_id)->orderBy('name')->get();
+        $majors = $this->dashboardCache->getMajorsForSchool($user->school_id !== null ? (int) $user->school_id : null);
 
         return view('alumni.profile', compact('user', 'profile', 'majors'));
     }
@@ -35,7 +37,7 @@ class ProfileController extends Controller
                 'integer',
                 Rule::exists('master_majors', 'id')->where(fn ($q) => $q->where('school_id', $user->school_id)),
             ],
-            'graduation_year' => ['required', 'integer', 'min:2000', 'max:' . (date('Y') + 1)],
+            'graduation_year' => ['required', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
             'phone_number' => ['required', 'string', 'min:10', 'max:15'],
             'about_me' => ['nullable', 'string', 'max:1000'],
             'skills_text' => ['nullable', 'string', 'max:500'],
@@ -61,6 +63,7 @@ class ProfileController extends Controller
             ]);
 
             $profileData = [
+                'school_id' => $user->school_id,
                 'major_id' => $data['major_id'],
                 'graduation_year' => $data['graduation_year'],
                 'phone_number' => $data['phone_number'],
@@ -96,7 +99,7 @@ class ProfileController extends Controller
     {
         $profile = $request->user()->alumniProfile;
 
-        if (!$profile) {
+        if (! $profile) {
             return back()->with('error', 'Silakan lengkapi profil utama terlebih dahulu sebelum menambah pengalaman.');
         }
 
@@ -133,7 +136,7 @@ class ProfileController extends Controller
     {
         $profile = $request->user()->alumniProfile;
 
-        if (!$profile) {
+        if (! $profile) {
             return back()->with('error', 'Profil alumni tidak ditemukan.');
         }
 
@@ -172,7 +175,7 @@ class ProfileController extends Controller
     {
         $profile = $request->user()->alumniProfile;
 
-        if (!$profile) {
+        if (! $profile) {
             return back()->with('error', 'Profil alumni tidak ditemukan.');
         }
 

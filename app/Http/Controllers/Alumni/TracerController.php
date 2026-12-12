@@ -7,7 +7,6 @@ use App\Models\TracerSubmission;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class TracerController extends Controller
@@ -25,7 +24,7 @@ class TracerController extends Controller
     {
         $profile = $request->user()->alumniProfile()->first();
 
-        if (!$profile) {
+        if (! $profile) {
             return redirect()
                 ->route('alumni.profile.edit')
                 ->with('error', 'Silakan lengkapi profil alumni Anda terlebih dahulu sebelum mengisi Tracer Study.');
@@ -67,6 +66,7 @@ class TracerController extends Controller
             $submission = TracerSubmission::updateOrCreate(
                 ['alumni_profile_id' => $profile->id],
                 [
+                    'school_id' => $profile->school_id ?? $request->user()->school_id,
                     'status' => $data['status'],
                     'notes' => $data['status'] === 'belum_bekerja' ? ($data['notes'] ?? null) : null,
                     'submitted_at' => now(),
@@ -112,7 +112,7 @@ class TracerController extends Controller
     {
         $profile = $request->user()->alumniProfile()->first();
 
-        if (!$profile || !$profile->tracerSubmission) {
+        if (! $profile || ! $profile->tracerSubmission) {
             return back()->with('error', 'Data Tracer Study tidak ditemukan.');
         }
 

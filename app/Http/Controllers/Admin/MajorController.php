@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\MasterMajor;
-use App\Models\School;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,14 +12,16 @@ use Illuminate\View\View;
 
 class MajorController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
-        $schools = $user->isSuperAdmin() ? School::orderBy('name')->get() : collect([$user->school]);
+        $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
         $majors = MasterMajor::with('school')
             ->withCount('alumniProfiles')
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id))
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id))
             ->orderBy('school_id')
             ->orderBy('name')
             ->paginate(15);
@@ -55,7 +57,7 @@ class MajorController extends Controller
     public function update(Request $request, MasterMajor $major): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $major->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $major->school_id !== $user->school_id) {
             abort(403);
         }
 
@@ -86,7 +88,7 @@ class MajorController extends Controller
     public function destroy(Request $request, MasterMajor $major): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $major->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $major->school_id !== $user->school_id) {
             abort(403);
         }
 

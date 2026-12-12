@@ -39,6 +39,25 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::updated(function (User $user): void {
+            if (! $user->wasChanged('school_id')) {
+                return;
+            }
+
+            $schoolId = $user->school_id;
+
+            AlumniProfile::where('user_id', $user->id)->update(['school_id' => $schoolId]);
+            TracerSubmission::whereIn(
+                'alumni_profile_id',
+                AlumniProfile::where('user_id', $user->id)->select('id')
+            )->update(['school_id' => $schoolId]);
+            JobApplication::where('user_id', $user->id)->update(['school_id' => $schoolId]);
+            EventParticipant::where('user_id', $user->id)->update(['school_id' => $schoolId]);
+        });
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'super_admin';

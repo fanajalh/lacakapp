@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\JobVacancy;
 use App\Models\News;
-use App\Models\School;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class PublicPortalController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function newsIndex(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
@@ -54,7 +56,7 @@ class PublicPortalController extends Controller
         $search = trim((string) $request->query('search', ''));
         $schoolId = (string) $request->query('school_id', '');
 
-        $jobs = JobVacancy::with(['school', 'creator'])
+        $jobs = JobVacancy::with('school')
             ->withCount('jobApplications')
             ->active()
             ->when($search !== '', function ($q) use ($search) {
@@ -70,14 +72,14 @@ class PublicPortalController extends Controller
             ->paginate(9)
             ->withQueryString();
 
-        $schools = School::where('is_active', true)->orderBy('name')->get();
+        $schools = $this->dashboardCache->getActiveSchools();
 
         return view('public.jobs.index', compact('jobs', 'schools', 'search', 'schoolId'));
     }
 
     public function jobsShow(int $id): View
     {
-        $job = JobVacancy::with(['school', 'creator'])
+        $job = JobVacancy::with('school')
             ->withCount('jobApplications')
             ->active()
             ->findOrFail($id);
@@ -105,7 +107,7 @@ class PublicPortalController extends Controller
             ->orderBy('start_date')
             ->first();
 
-        $events = Event::with(['school', 'creator'])
+        $events = Event::with('school')
             ->withCount('participants')
             ->active()
             ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
@@ -119,7 +121,7 @@ class PublicPortalController extends Controller
 
     public function jobfairShow(int $id): View
     {
-        $event = Event::with(['school', 'creator'])
+        $event = Event::with('school')
             ->withCount('participants')
             ->active()
             ->findOrFail($id);

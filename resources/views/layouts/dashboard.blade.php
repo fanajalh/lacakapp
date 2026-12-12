@@ -33,6 +33,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script defer src="{{ asset('js/spa-nav.js') }}"></script>
 </head>
 @php
     $authUser = auth()->user();
@@ -41,7 +42,7 @@
         ? 'Pusat (Super Admin)'
         : ($authUser?->school?->name ?? $authUser?->roleLabel());
 @endphp
-<body class="min-h-screen bg-[#fafbfc] text-[#0f172a] antialiased px-2 sm:px-4 lg:px-6" x-data="{ sidebarOpen: false }">
+<body data-spa-layout="dashboard" class="min-h-screen bg-[#fafbfc] text-[#0f172a] antialiased px-2 sm:px-4 lg:px-6" x-data="{ sidebarOpen: false }" @spa-navigated.window="sidebarOpen = false">
     <div class="max-w-[1440px] mx-auto bg-white border-x border-slate-300 flex min-h-screen">
         {{-- Mobile overlay --}}
         <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false" class="fixed inset-0 z-30 bg-[#0f172a]/40 lg:hidden"></div>
@@ -68,7 +69,7 @@
             </div>
 
             {{-- Navigation --}}
-            <nav class="flex-1 overflow-y-auto p-4 space-y-5 text-xs font-semibold">
+            <nav data-spa-nav class="flex-1 overflow-y-auto p-4 space-y-5 text-xs font-semibold">
                 @if($authUser?->isAdmin())
                     <div class="space-y-1">
                         <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-[#64748b] mb-1.5">Utama</p>
@@ -192,10 +193,10 @@
                     <button type="button" @click="sidebarOpen = true" class="lg:hidden inline-flex h-9 w-9 items-center justify-center border border-slate-300 text-[#0f172a] shrink-0 cursor-pointer">
                         <i data-lucide="menu" class="h-4 w-4"></i>
                     </button>
-                    <h1 class="text-sm sm:text-base font-bold text-[#0f172a] truncate">@yield('page_title', 'Dashboard')</h1>
+                    <h1 data-spa-title class="text-sm sm:text-base font-bold text-[#0f172a] truncate">@yield('page_title', 'Dashboard')</h1>
                 </div>
 
-                <div class="flex items-center gap-2.5 shrink-0">
+                <div data-spa-header-action class="flex items-center gap-2.5 shrink-0">
                     <a href="{{ route('home') }}" class="hidden sm:inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:border-[#0084f4] hover:text-[#0084f4] px-3 py-1.5 text-xs font-semibold text-[#475569] transition">
                         <span>Halaman Depan</span>
                         <i data-lucide="arrow-up-right" class="h-3.5 w-3.5"></i>
@@ -204,7 +205,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 p-5 sm:p-7 space-y-6 bg-[#fafbfc]">
+            <main data-spa-content class="flex-1 p-5 sm:p-7 space-y-6 bg-[#fafbfc]">
                 @include('partials.flash')
                 @yield('content')
             </main>

@@ -31,7 +31,7 @@
             <tbody class="divide-y divide-slate-200">
                 @forelse($profiles as $profile)
                     @php
-                        $schoolMajors = $majors->where('school_id', $profile->user?->school_id);
+                        $schoolMajors = $majors->where('school_id', $profile->school_id);
                         $tracerBadge = match($profile->tracerSubmission?->status) {
                             'bekerja' => 'border-emerald-300 bg-emerald-50 text-[#16a34a]',
                             'kuliah' => 'border-sky-300 bg-[#f2f6fb] text-[#0084f4]',

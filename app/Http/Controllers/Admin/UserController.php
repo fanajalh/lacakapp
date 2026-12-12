@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\School;
 use App\Models\User;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,6 +13,8 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -20,7 +22,7 @@ class UserController extends Controller
         $roleFilter = $request->query('role', '');
 
         $users = User::with('school')
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id)->where('role', 'alumni'))
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id)->where('role', 'alumni'))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
@@ -33,7 +35,7 @@ class UserController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $schools = School::orderBy('name')->get();
+        $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
         return view('admin.users.index', compact('users', 'schools', 'search', 'roleFilter'));
     }
@@ -47,7 +49,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'nisn' => ['nullable', 'string', 'digits:10', 'unique:users,nisn'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:' . implode(',', $allowedRoles)],
+            'role' => ['required', 'in:'.implode(',', $allowedRoles)],
             'school_id' => ['nullable', 'exists:schools,id'],
             'password' => ['required', 'string', 'min:8'],
         ]);
@@ -58,7 +60,7 @@ class UserController extends Controller
             default => $actor->school_id,
         };
 
-        if ($data['role'] !== 'super_admin' && !$schoolId) {
+        if ($data['role'] !== 'super_admin' && ! $schoolId) {
             return back()->with('error', 'Sekolah wajib dipilih untuk Admin BKK atau Alumni.');
         }
 
@@ -79,7 +81,7 @@ class UserController extends Controller
     {
         $actor = $request->user();
 
-        if (!$actor->isSuperAdmin() && ($managedUser->school_id !== $actor->school_id || $managedUser->role !== 'alumni')) {
+        if (! $actor->isSuperAdmin() && ($managedUser->school_id !== $actor->school_id || $managedUser->role !== 'alumni')) {
             abort(403);
         }
 
@@ -89,7 +91,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'nisn' => ['nullable', 'string', 'digits:10', Rule::unique('users', 'nisn')->ignore($managedUser->id)],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($managedUser->id)],
-            'role' => ['required', 'in:' . implode(',', $allowedRoles)],
+            'role' => ['required', 'in:'.implode(',', $allowedRoles)],
             'school_id' => ['nullable', 'exists:schools,id'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
@@ -104,7 +106,7 @@ class UserController extends Controller
             default => $actor->school_id,
         };
 
-        if ($data['role'] !== 'super_admin' && !$schoolId) {
+        if ($data['role'] !== 'super_admin' && ! $schoolId) {
             return back()->with('error', 'Sekolah wajib dipilih untuk Admin BKK atau Alumni.');
         }
 
@@ -116,7 +118,7 @@ class UserController extends Controller
             'school_id' => $schoolId,
         ];
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $payload['password'] = Hash::make($data['password']);
         }
 
@@ -133,7 +135,7 @@ class UserController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        if (!$actor->isSuperAdmin() && ($managedUser->school_id !== $actor->school_id || $managedUser->role !== 'alumni')) {
+        if (! $actor->isSuperAdmin() && ($managedUser->school_id !== $actor->school_id || $managedUser->role !== 'alumni')) {
             abort(403);
         }
 

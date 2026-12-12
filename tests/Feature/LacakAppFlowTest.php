@@ -2,17 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OtpNotificationMail;
+use App\Models\AlumniProfile;
 use App\Models\Event;
+use App\Models\EventParticipant;
 use App\Models\JobApplication;
 use App\Models\JobVacancy;
 use App\Models\MasterMajor;
+use App\Models\News;
 use App\Models\OtpCode;
 use App\Models\School;
+use App\Models\TracerSubmission;
 use App\Models\User;
+use App\Services\OtpService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -29,14 +38,14 @@ class LacakAppFlowTest extends TestCase
         $this->get('/lowongan-kerja')->assertOk()->assertSee('Lowongan Kerja BKK SMK');
         $this->get('/job-fair')->assertOk()->assertSee('Job Fair');
 
-        $article = \App\Models\News::firstOrFail();
-        $this->get('/berita/' . $article->slug)->assertOk()->assertSee($article->title);
+        $article = News::firstOrFail();
+        $this->get('/berita/'.$article->slug)->assertOk()->assertSee($article->title);
 
         $job = JobVacancy::firstOrFail();
-        $this->get('/lowongan-kerja/' . $job->id)->assertOk()->assertSee($job->title);
+        $this->get('/lowongan-kerja/'.$job->id)->assertOk()->assertSee($job->title);
 
         $event = Event::firstOrFail();
-        $this->get('/job-fair/' . $event->id)->assertOk()->assertSee($event->title);
+        $this->get('/job-fair/'.$event->id)->assertOk()->assertSee($event->title);
     }
 
     public function test_alumni_register_otp_verify_profile_tracer_job_and_event_flow(): void
@@ -61,6 +70,13 @@ class LacakAppFlowTest extends TestCase
 
         $user = User::where('email', 'andi@alumni.test')->firstOrFail();
         $otp = OtpCode::where('user_id', $user->id)->where('context', 'verify')->firstOrFail();
+
+        Mail::assertQueued(OtpNotificationMail::class, function (OtpNotificationMail $mail) use ($otp): bool {
+            return $mail->hasTo('andi@alumni.test')
+                && $mail->context === 'verify'
+                && $mail->otpCode === $otp->code;
+        });
+        Mail::assertNotSent(OtpNotificationMail::class);
 
         // 2. Verify OTP -> auto login
         $verifyRes = $this->post('/verify-otp', [
@@ -198,14 +214,14 @@ class LacakAppFlowTest extends TestCase
 
         // Super Admin: update school
         $this->actingAs($superAdmin)->put(route('admin.schools.update', $school1), [
-            'name' => $school1->name . ' Updated',
+            'name' => $school1->name.' Updated',
             'code' => $school1->code,
             'email' => $school1->email,
             'phone' => $school1->phone,
             'address' => $school1->address,
             'is_active' => 1,
         ])->assertRedirect();
-        $this->assertDatabaseHas('schools', ['id' => $school1->id, 'name' => $school1->name . ' Updated']);
+        $this->assertDatabaseHas('schools', ['id' => $school1->id, 'name' => $school1->name.' Updated']);
 
         // Major update & tenant check
         $major1 = MasterMajor::where('school_id', $school1->id)->firstOrFail();
@@ -268,7 +284,7 @@ class LacakAppFlowTest extends TestCase
         ])->assertRedirect();
         $this->assertDatabaseHas('events', ['id' => $event1->id, 'title' => 'Event Updated BKK1']);
 
-        $news1 = \App\Models\News::firstOrFail();
+        $news1 = News::firstOrFail();
         $this->actingAs($superAdmin)->put(route('admin.news.update', $news1), [
             'school_id' => $news1->school_id,
             'title' => 'Berita Updated Super',
@@ -280,7 +296,7 @@ class LacakAppFlowTest extends TestCase
         $this->assertDatabaseHas('news', ['id' => $news1->id, 'title' => 'Berita Updated Super']);
 
         // Alumni profile update & Tracer delete
-        $profile1 = \App\Models\AlumniProfile::whereHas('user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
+        $profile1 = AlumniProfile::whereHas('user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
         $this->actingAs($adminBkk1)->put(route('admin.alumni.update', $profile1), [
             'major_id' => $major1->id,
             'graduation_year' => 2025,
@@ -294,11 +310,11 @@ class LacakAppFlowTest extends TestCase
         $this->actingAs($adminBkk1)->delete(route('admin.applications.destroy', $app1))->assertRedirect();
         $this->assertDatabaseMissing('job_applications', ['id' => $app1->id]);
 
-        $participant1 = \App\Models\EventParticipant::whereHas('user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
+        $participant1 = EventParticipant::whereHas('user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
         $this->actingAs($adminBkk1)->delete(route('admin.participants.destroy', $participant1))->assertRedirect();
         $this->assertDatabaseMissing('event_participants', ['id' => $participant1->id]);
 
-        $tracer1 = \App\Models\TracerSubmission::whereHas('alumniProfile.user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
+        $tracer1 = TracerSubmission::whereHas('alumniProfile.user', fn ($q) => $q->where('school_id', $school1->id))->firstOrFail();
         $this->actingAs($adminBkk1)->delete(route('admin.tracers.destroy', $tracer1))->assertRedirect();
         $this->assertDatabaseMissing('tracer_submissions', ['id' => $tracer1->id]);
     }
@@ -363,11 +379,11 @@ class LacakAppFlowTest extends TestCase
         $this->assertDatabaseMissing('job_applications', ['id' => $app->id]);
 
         // Register event & cancel registration
-        $joinedEventIds = \App\Models\EventParticipant::where('user_id', $alumni->id)->pluck('event_id');
+        $joinedEventIds = EventParticipant::where('user_id', $alumni->id)->pluck('event_id');
         $event = Event::active()->visibleTo($alumni)->whereNotIn('id', $joinedEventIds)->firstOrFail();
 
         $this->actingAs($alumni)->post(route('alumni.events.register', $event->id))->assertRedirect(route('alumni.events.mine'));
-        $participant = \App\Models\EventParticipant::where('user_id', $alumni->id)->where('event_id', $event->id)->firstOrFail();
+        $participant = EventParticipant::where('user_id', $alumni->id)->where('event_id', $event->id)->firstOrFail();
 
         $this->actingAs($alumni)->delete(route('alumni.events.cancel', $participant->id))->assertRedirect();
         $this->assertDatabaseMissing('event_participants', ['id' => $participant->id]);
@@ -375,5 +391,31 @@ class LacakAppFlowTest extends TestCase
         // Delete own tracer submission
         $this->actingAs($alumni)->delete(route('alumni.tracer.destroy'))->assertRedirect();
         $this->assertDatabaseMissing('tracer_submissions', ['alumni_profile_id' => $profile->id]);
+    }
+
+    public function test_otp_emails_for_verify_and_reset_are_queued_asynchronously(): void
+    {
+        Queue::fake();
+        $this->seed(DatabaseSeeder::class);
+
+        $user = User::where('role', 'alumni')->firstOrFail();
+        $otpService = app(OtpService::class);
+
+        $verifyCode = $otpService->send($user, 'verify');
+        $resetCode = $otpService->send($user, 'reset');
+
+        $this->assertTrue(is_subclass_of(OtpNotificationMail::class, ShouldQueue::class));
+
+        Queue::assertPushed(SendQueuedMailable::class, 2);
+        Queue::assertPushed(SendQueuedMailable::class, function (SendQueuedMailable $job) use ($verifyCode): bool {
+            return $job->mailable instanceof OtpNotificationMail
+                && $job->mailable->context === 'verify'
+                && $job->mailable->otpCode === $verifyCode;
+        });
+        Queue::assertPushed(SendQueuedMailable::class, function (SendQueuedMailable $job) use ($resetCode): bool {
+            return $job->mailable instanceof OtpNotificationMail
+                && $job->mailable->context === 'reset'
+                && $job->mailable->otpCode === $resetCode;
+        });
     }
 }

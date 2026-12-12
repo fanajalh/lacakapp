@@ -15,14 +15,14 @@ class TracerExcelExporter
     public function download(User $user): Response
     {
         $rows = $this->buildRows($user);
-        $baseName = 'lacakapp-tracer-study-' . date('Ymd-His');
+        $baseName = 'lacakapp-tracer-study-'.date('Ymd-His');
 
         if (class_exists(ZipArchive::class)) {
             $binary = $this->buildXlsx($rows);
 
             return response($binary, 200, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                'Content-Disposition' => 'attachment; filename="' . $baseName . '.xlsx"',
+                'Content-Disposition' => 'attachment; filename="'.$baseName.'.xlsx"',
             ]);
         }
 
@@ -38,7 +38,7 @@ class TracerExcelExporter
 
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="' . $baseName . '.csv"',
+            'Content-Disposition' => 'attachment; filename="'.$baseName.'.csv"',
         ]);
     }
 
@@ -53,10 +53,12 @@ class TracerExcelExporter
             'work',
             'study',
             'entrepreneur',
-        ])->latest('submitted_at');
+        ])
+            ->latest('submitted_at')
+            ->orderBy('id');
 
-        if (!$user->isSuperAdmin()) {
-            $query->whereHas('alumniProfile.user', fn ($q) => $q->where('school_id', $user->school_id));
+        if (! $user->isSuperAdmin()) {
+            $query->forUserSchool($user);
         }
 
         $salaryLabels = TracerWork::salaryLabels();
@@ -90,7 +92,7 @@ class TracerExcelExporter
             'Catatan (Belum Bekerja)',
         ]];
 
-        foreach ($query->cursor() as $row) {
+        foreach ($query->lazy(500) as $row) {
             $profile = $row->alumniProfile;
             $alumni = $profile?->user;
             $work = $row->work;
@@ -139,12 +141,12 @@ class TracerExcelExporter
     /**
      * Menghasilkan file .xlsx standar OpenXML tanpa dependensi eksternal.
      *
-     * @param array<int, array<int, string|int>> $rows
+     * @param  array<int, array<int, string|int>>  $rows
      */
     protected function buildXlsx(array $rows): string
     {
         $tmpFile = tempnam(sys_get_temp_dir(), 'xlsx_');
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open($tmpFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 
         $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?>
@@ -192,16 +194,16 @@ class TracerExcelExporter
 </styleSheet>');
 
         $sheetXml = '<?xml version="1.0" encoding="UTF-8"?>'
-            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
+            .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>';
 
         foreach ($rows as $rowIndex => $row) {
             $rNum = $rowIndex + 1;
             $style = $rowIndex === 0 ? ' s="1"' : '';
-            $sheetXml .= '<row r="' . $rNum . '">';
+            $sheetXml .= '<row r="'.$rNum.'">';
             foreach ($row as $colIndex => $val) {
                 $colLetter = $this->columnLetter($colIndex);
                 $escaped = htmlspecialchars((string) $val, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-                $sheetXml .= '<c r="' . $colLetter . $rNum . '" t="inlineStr"' . $style . '><is><t>' . $escaped . '</t></is></c>';
+                $sheetXml .= '<c r="'.$colLetter.$rNum.'" t="inlineStr"'.$style.'><is><t>'.$escaped.'</t></is></c>';
             }
             $sheetXml .= '</row>';
         }
@@ -220,7 +222,7 @@ class TracerExcelExporter
     {
         $letter = '';
         while ($index >= 0) {
-            $letter = chr(($index % 26) + 65) . $letter;
+            $letter = chr(($index % 26) + 65).$letter;
             $index = intdiv($index, 26) - 1;
         }
 

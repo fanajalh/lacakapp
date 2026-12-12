@@ -17,7 +17,7 @@ class EventController extends Controller
         $search = trim((string) $request->query('search', ''));
         $type = $request->query('type', '');
 
-        $events = Event::with(['school', 'creator'])
+        $events = Event::with('school')
             ->visibleTo($user)
             ->active()
             ->withCount('participants')
@@ -35,7 +35,7 @@ class EventController extends Controller
     {
         $user = $request->user();
 
-        $event = Event::with(['school', 'creator'])
+        $event = Event::with('school')
             ->withCount('participants')
             ->visibleTo($user)
             ->active()
@@ -52,7 +52,7 @@ class EventController extends Controller
     {
         $user = $request->user();
 
-        if (!$user->alumniProfile()->exists()) {
+        if (! $user->alumniProfile()->exists()) {
             return redirect()
                 ->route('alumni.profile.edit')
                 ->with('error', 'Silakan lengkapi profil alumni Anda terlebih dahulu sebelum mendaftar kegiatan.');
@@ -71,12 +71,13 @@ class EventController extends Controller
         EventParticipant::create([
             'event_id' => $event->id,
             'user_id' => $user->id,
+            'school_id' => $user->school_id,
             'status' => 'registered',
         ]);
 
         return redirect()
             ->route('alumni.events.mine')
-            ->with('success', 'Berhasil mendaftar kegiatan "' . $event->title . '"!');
+            ->with('success', 'Berhasil mendaftar kegiatan "'.$event->title.'"!');
     }
 
     public function myEvents(Request $request): View

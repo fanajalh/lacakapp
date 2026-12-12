@@ -15,7 +15,7 @@ class EventParticipantController extends Controller
         $user = $request->user();
 
         $participants = EventParticipant::with(['user.school', 'event'])
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $user->school_id)))
+            ->forUserSchool($user)
             ->latest()
             ->paginate(15);
 
@@ -25,7 +25,7 @@ class EventParticipantController extends Controller
     public function updateStatus(Request $request, EventParticipant $participant): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $participant->user?->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $participant->school_id !== $user->school_id) {
             abort(403);
         }
 
@@ -41,7 +41,7 @@ class EventParticipantController extends Controller
     public function destroy(Request $request, EventParticipant $participant): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $participant->user?->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $participant->school_id !== $user->school_id) {
             abort(403);
         }
 

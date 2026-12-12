@@ -17,7 +17,7 @@ class JobApplicationController extends Controller
         $status = $request->query('status', '');
 
         $applications = JobApplication::with(['user.school', 'user.alumniProfile.major', 'jobVacancy'])
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $user->school_id)))
+            ->forUserSchool($user)
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->latest()
             ->paginate(15)
@@ -29,7 +29,7 @@ class JobApplicationController extends Controller
     public function updateStatus(Request $request, JobApplication $application): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $application->user?->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $application->school_id !== $user->school_id) {
             abort(403);
         }
 
@@ -40,13 +40,13 @@ class JobApplicationController extends Controller
 
         $application->update($data);
 
-        return back()->with('success', 'Status lamaran berhasil diperbarui menjadi "' . $application->statusLabel() . '".');
+        return back()->with('success', 'Status lamaran berhasil diperbarui menjadi "'.$application->statusLabel().'".');
     }
 
     public function destroy(Request $request, JobApplication $application): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $application->user?->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $application->school_id !== $user->school_id) {
             abort(403);
         }
 

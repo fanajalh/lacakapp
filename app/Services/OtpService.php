@@ -24,7 +24,7 @@ class OtpService
             'expires_at' => now()->addMinutes(5),
         ]);
 
-        Mail::to($user->email)->send(new OtpNotificationMail($code, $user->name, $context));
+        Mail::to($user->email)->queue(new OtpNotificationMail($code, $user->name, $context));
 
         return $code;
     }
@@ -37,7 +37,7 @@ class OtpService
             ->where('expires_at', '>=', now())
             ->first();
 
-        if (!$record) {
+        if (! $record) {
             return false;
         }
 

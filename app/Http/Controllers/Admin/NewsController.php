@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\News;
-use App\Models\School;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,17 +13,19 @@ use Illuminate\View\View;
 
 class NewsController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $articles = News::with(['school', 'author'])
+        $articles = News::with('school')
             ->visibleTo($user)
             ->latest('published_at')
             ->latest()
             ->paginate(12);
 
-        $schools = $user->isSuperAdmin() ? School::orderBy('name')->get() : collect();
+        $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
         return view('admin.news.index', compact('articles', 'schools'));
     }
@@ -52,7 +54,7 @@ class NewsController extends Controller
             'school_id' => $user->isSuperAdmin() ? (($data['school_id'] ?? null) ?: null) : $user->school_id,
             'created_by' => $user->id,
             'title' => $data['title'],
-            'slug' => Str::slug($data['title']) . '-' . Str::lower(Str::random(5)),
+            'slug' => Str::slug($data['title']).'-'.Str::lower(Str::random(5)),
             'category' => $data['category'],
             'summary' => $data['summary'],
             'content' => $data['content'],
@@ -97,7 +99,7 @@ class NewsController extends Controller
             'content' => $data['content'],
             'thumbnail_url' => $thumbPath,
             'is_published' => $isPublished,
-            'published_at' => $isPublished && !$news->published_at ? now() : $news->published_at,
+            'published_at' => $isPublished && ! $news->published_at ? now() : $news->published_at,
         ]);
 
         return back()->with('success', 'Berita BKK berhasil diperbarui.');
@@ -107,10 +109,10 @@ class NewsController extends Controller
     {
         $this->authorizeOwner($request, $news);
 
-        $next = !$news->is_published;
+        $next = ! $news->is_published;
         $news->update([
             'is_published' => $next,
-            'published_at' => $next && !$news->published_at ? now() : $news->published_at,
+            'published_at' => $next && ! $news->published_at ? now() : $news->published_at,
         ]);
 
         return back()->with('success', 'Status publikasi berita diperbarui.');
@@ -132,7 +134,7 @@ class NewsController extends Controller
     protected function authorizeOwner(Request $request, News $news): void
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $news->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $news->school_id !== $user->school_id) {
             abort(403, 'Anda tidak dapat mengubah berita milik sekolah lain atau BKK Pusat.');
         }
     }

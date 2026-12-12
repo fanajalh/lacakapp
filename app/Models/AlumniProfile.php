@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSchoolScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -9,8 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AlumniProfile extends Model
 {
+    use HasSchoolScope;
+
     protected $fillable = [
         'user_id',
+        'school_id',
         'major_id',
         'graduation_year',
         'phone_number',
@@ -28,6 +32,17 @@ class AlumniProfile extends Model
             'skills' => 'array',
             'graduation_year' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (AlumniProfile $profile): void {
+            if (($profile->school_id === null || ($profile->isDirty('user_id') && ! $profile->isDirty('school_id'))) && $profile->user_id !== null) {
+                $profile->school_id = $profile->relationLoaded('user')
+                    ? $profile->user?->school_id
+                    : User::whereKey($profile->user_id)->value('school_id');
+            }
+        });
     }
 
     public function user(): BelongsTo

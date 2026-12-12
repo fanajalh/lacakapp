@@ -33,17 +33,18 @@
     </style>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script defer src="{{ asset('js/spa-nav.js') }}"></script>
 </head>
-<body class="min-h-screen bg-white text-[#0f172a] antialiased flex flex-col">
+<body data-spa-layout="app" class="min-h-screen bg-white text-[#0f172a] antialiased flex flex-col">
     {{-- Sticky Top Navbar (ikut scroll di semua halaman publik) --}}
-    <header x-data="{ mobileOpen: false }" class="sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-slate-300 px-4 sm:px-6 lg:px-8">
+    <header x-data="{ mobileOpen: false }" @spa-navigated.window="mobileOpen = false" class="sticky top-0 z-50 w-full bg-white/95 backdrop-blur border-b border-slate-300 px-4 sm:px-6 lg:px-8">
         <div class="max-w-[1360px] mx-auto border-x border-slate-300 px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
             <a href="{{ route('home') }}" class="flex items-center gap-2.5 font-bold text-[#0f172a] text-sm sm:text-base tracking-tight shrink-0">
                 <span class="inline-flex h-8 w-8 items-center justify-center bg-[#0f172a] text-white font-extrabold text-xs">L</span>
                 <span>Lacak.app</span>
             </a>
 
-            <nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1 text-xs font-semibold text-[#64748b]">
+            <nav data-spa-nav aria-label="Navigasi utama" class="hidden lg:flex items-center gap-1 text-xs font-semibold text-[#64748b]">
                 <a href="{{ route('home') }}" class="px-3.5 py-2 transition {{ request()->routeIs('home') ? 'bg-[#f2f6fb] text-[#0084f4]' : 'hover:text-[#0f172a]' }}">Beranda</a>
                 <a href="{{ route('public.news.index') }}" class="px-3.5 py-2 transition {{ request()->routeIs('public.news.*') ? 'bg-[#f2f6fb] text-[#0084f4]' : 'hover:text-[#0f172a]' }}">Berita</a>
                 <a href="{{ route('public.jobs.index') }}" class="px-3.5 py-2 transition {{ request()->routeIs('public.jobs.*') ? 'bg-[#f2f6fb] text-[#0084f4]' : 'hover:text-[#0f172a]' }}">Lowongan Kerja</a>
@@ -80,7 +81,7 @@
             </button>
         </div>
 
-        <div x-show="mobileOpen" x-cloak class="lg:hidden max-w-[1360px] mx-auto border-x border-t border-slate-300 bg-[#fafbfc] p-4 space-y-1 text-xs font-semibold">
+        <div data-spa-mobile-nav x-show="mobileOpen" x-cloak class="lg:hidden max-w-[1360px] mx-auto border-x border-t border-slate-300 bg-[#fafbfc] p-4 space-y-1 text-xs font-semibold">
             <a href="{{ route('home') }}" class="block px-3 py-2 {{ request()->routeIs('home') ? 'bg-white text-[#0084f4]' : 'text-[#0f172a] hover:bg-white' }}">Beranda</a>
             <a href="{{ route('public.news.index') }}" class="block px-3 py-2 {{ request()->routeIs('public.news.*') ? 'bg-white text-[#0084f4]' : 'text-[#0f172a] hover:bg-white' }}">Berita</a>
             <a href="{{ route('public.jobs.index') }}" class="block px-3 py-2 {{ request()->routeIs('public.jobs.*') ? 'bg-white text-[#0084f4]' : 'text-[#0f172a] hover:bg-white' }}">Lowongan Kerja</a>
@@ -96,7 +97,7 @@
         </div>
     </header>
 
-    <main class="flex-1 bg-[#fafbfc] pb-14">
+    <main data-spa-content class="flex-1 bg-[#fafbfc] pb-14">
         @yield('content')
     </main>
 

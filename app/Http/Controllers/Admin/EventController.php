@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\School;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,17 +13,19 @@ use Illuminate\View\View;
 
 class EventController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $events = Event::with(['school', 'creator'])
+        $events = Event::with('school')
             ->withCount('participants')
             ->visibleTo($user)
             ->orderByDesc('start_date')
             ->paginate(12);
 
-        $schools = $user->isSuperAdmin() ? School::orderBy('name')->get() : collect();
+        $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
         return view('admin.events.index', compact('events', 'schools'));
     }
@@ -53,7 +55,7 @@ class EventController extends Controller
             'school_id' => $user->isSuperAdmin() ? (($data['school_id'] ?? null) ?: null) : $user->school_id,
             'created_by' => $user->id,
             'title' => $data['title'],
-            'slug' => Str::slug($data['title']) . '-' . Str::lower(Str::random(5)),
+            'slug' => Str::slug($data['title']).'-'.Str::lower(Str::random(5)),
             'description' => $data['description'],
             'event_type' => $data['event_type'],
             'location_type' => $data['location_type'],
@@ -112,7 +114,7 @@ class EventController extends Controller
     public function toggle(Request $request, Event $event): RedirectResponse
     {
         $this->authorizeOwner($request, $event);
-        $event->update(['is_active' => !$event->is_active]);
+        $event->update(['is_active' => ! $event->is_active]);
 
         return back()->with('success', 'Status kegiatan diperbarui.');
     }
@@ -133,7 +135,7 @@ class EventController extends Controller
     protected function authorizeOwner(Request $request, Event $event): void
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $event->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $event->school_id !== $user->school_id) {
             abort(403, 'Anda tidak dapat mengubah kegiatan milik sekolah lain atau BKK Pusat.');
         }
     }

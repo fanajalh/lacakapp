@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\School;
 use App\Models\TracerSubmission;
+use App\Services\DashboardCacheService;
 use App\Services\TracerExcelExporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TracerController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -20,14 +22,14 @@ class TracerController extends Controller
         $schoolId = $request->query('school_id', '');
 
         $submissions = TracerSubmission::with(['alumniProfile.user.school', 'alumniProfile.major', 'work', 'study', 'entrepreneur'])
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->whereHas('alumniProfile.user', fn ($u) => $u->where('school_id', $user->school_id)))
-            ->when($user->isSuperAdmin() && $schoolId !== '', fn ($q) => $q->whereHas('alumniProfile.user', fn ($u) => $u->where('school_id', $schoolId)))
+            ->forUserSchool($user)
+            ->when($user->isSuperAdmin() && $schoolId !== '', fn ($q) => $q->where('school_id', (int) $schoolId))
             ->when($status !== '', fn ($q) => $q->where('status', $status))
             ->latest('submitted_at')
             ->paginate(15)
             ->withQueryString();
 
-        $schools = $user->isSuperAdmin() ? School::orderBy('name')->get() : collect();
+        $schools = $user->isSuperAdmin() ? $this->dashboardCache->getAllSchools() : collect();
 
         return view('admin.tracers.index', compact('submissions', 'schools', 'status', 'schoolId'));
     }
@@ -35,7 +37,7 @@ class TracerController extends Controller
     public function destroy(Request $request, TracerSubmission $submission): RedirectResponse
     {
         $user = $request->user();
-        if (!$user->isSuperAdmin() && $submission->alumniProfile?->user?->school_id !== $user->school_id) {
+        if (! $user->isSuperAdmin() && $submission->school_id !== $user->school_id) {
             abort(403);
         }
 

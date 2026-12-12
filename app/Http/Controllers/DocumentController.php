@@ -15,22 +15,22 @@ class DocumentController extends Controller
         $user = $request->user();
 
         $allowed = $user->isSuperAdmin()
-            || ($user->isAdminBkk() && $application->user?->school_id === $user->school_id)
+            || ($user->isAdminBkk() && $application->school_id === $user->school_id)
             || ($application->user_id === $user->id);
 
-        if (!$allowed) {
+        if (! $allowed) {
             abort(403, 'Anda tidak memiliki akses ke berkas CV ini.');
         }
 
         $path = $application->cv_url;
-        if (!$path || !Storage::disk('public')->exists($path)) {
+        if (! $path || ! Storage::disk('public')->exists($path)) {
             abort(404, 'Berkas CV tidak ditemukan di server.');
         }
 
         $fullPath = Storage::disk('public')->path($path);
 
         return response()->file($fullPath, [
-            'Content-Disposition' => 'inline; filename="' . basename($fullPath) . '"',
+            'Content-Disposition' => 'inline; filename="'.basename($fullPath).'"',
         ]);
     }
 
@@ -39,22 +39,22 @@ class DocumentController extends Controller
         $user = $request->user();
 
         $allowed = $user->isSuperAdmin()
-            || ($user->isAdminBkk() && $profile->user?->school_id === $user->school_id)
+            || ($user->isAdminBkk() && $profile->school_id === $user->school_id)
             || ($profile->user_id === $user->id);
 
-        if (!$allowed) {
+        if (! $allowed) {
             abort(403, 'Anda tidak memiliki akses ke resume ini.');
         }
 
         $path = $profile->resume_url;
-        if (!$path || !Storage::disk('public')->exists($path)) {
+        if (! $path || ! Storage::disk('public')->exists($path)) {
             abort(404, 'Berkas resume tidak ditemukan di server.');
         }
 
         $fullPath = Storage::disk('public')->path($path);
 
         return response()->file($fullPath, [
-            'Content-Disposition' => 'inline; filename="' . basename($fullPath) . '"',
+            'Content-Disposition' => 'inline; filename="'.basename($fullPath).'"',
         ]);
     }
 }

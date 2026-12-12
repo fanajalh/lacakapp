@@ -17,7 +17,7 @@ class JobController extends Controller
         $user = $request->user();
         $search = trim((string) $request->query('search', ''));
 
-        $jobs = JobVacancy::with(['school', 'creator'])
+        $jobs = JobVacancy::with('school')
             ->visibleTo($user)
             ->active()
             ->withExists(['jobApplications as is_applied' => fn ($q) => $q->where('user_id', $user->id)])
@@ -39,7 +39,7 @@ class JobController extends Controller
     {
         $user = $request->user();
 
-        $job = JobVacancy::with(['school', 'creator'])
+        $job = JobVacancy::with('school')
             ->withCount('jobApplications')
             ->visibleTo($user)
             ->active()
@@ -89,6 +89,7 @@ class JobController extends Controller
         JobApplication::create([
             'job_vacancy_id' => $job->id,
             'user_id' => $user->id,
+            'school_id' => $user->school_id,
             'cv_url' => $cvPath,
             'cover_letter' => $data['cover_letter'] ?? null,
             'status' => 'pending',

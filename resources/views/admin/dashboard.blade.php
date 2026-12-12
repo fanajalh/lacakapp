@@ -247,9 +247,21 @@
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-    Chart.defaults.font.family = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
-    Chart.defaults.color = '#64748b';
+(function () {
+    const initDashboardCharts = () => {
+        if (typeof Chart === 'undefined') {
+            return;
+        }
+
+        ['donutChart', 'topSchoolsChart', 'trendChart', 'salaryChart'].forEach((id) => {
+            const canvas = document.getElementById(id);
+            if (canvas) {
+                Chart.getChart(canvas)?.destroy();
+            }
+        });
+
+        Chart.defaults.font.family = '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif';
+        Chart.defaults.color = '#64748b';
 
     const tooltipStyle = {
         backgroundColor: '#0f172a',
@@ -505,6 +517,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     @endif
-});
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDashboardCharts, { once: true });
+    } else {
+        initDashboardCharts();
+    }
+})();
 </script>
 @endsection

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AlumniProfile;
-use App\Models\MasterMajor;
+use App\Services\DashboardCacheService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -13,13 +13,15 @@ use Illuminate\View\View;
 
 class AlumniController extends Controller
 {
+    public function __construct(protected DashboardCacheService $dashboardCache) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
         $search = trim((string) $request->query('search', ''));
 
-        $profiles = AlumniProfile::with(['user.school', 'major', 'tracerSubmission', 'experiences'])
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->whereHas('user', fn ($u) => $u->where('school_id', $user->school_id)))
+        $profiles = AlumniProfile::with(['user.school', 'major', 'tracerSubmission'])
+            ->forUserSchool($user)
             ->when($search !== '', function ($q) use ($search) {
                 $q->whereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%")->orWhere('nisn', 'like', "%{$search}%"));
             })
@@ -27,10 +29,7 @@ class AlumniController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $majors = MasterMajor::with('school')
-            ->when(!$user->isSuperAdmin(), fn ($q) => $q->where('school_id', $user->school_id))
-            ->orderBy('name')
-            ->get();
+        $majors = $this->dashboardCache->getMajorsForSchool($user->isSuperAdmin() ? null : (int) $user->school_id);
 
         return view('admin.alumni.index', compact('profiles', 'search', 'majors'));
     }
@@ -38,9 +37,9 @@ class AlumniController extends Controller
     public function update(Request $request, AlumniProfile $profile): RedirectResponse
     {
         $actor = $request->user();
-        $schoolId = $profile->user?->school_id;
+        $schoolId = $profile->school_id;
 
-        if (!$actor->isSuperAdmin() && $schoolId !== $actor->school_id) {
+        if (! $actor->isSuperAdmin() && $schoolId !== $actor->school_id) {
             abort(403);
         }
 
@@ -50,7 +49,7 @@ class AlumniController extends Controller
                 'integer',
                 Rule::exists('master_majors', 'id')->where(fn ($q) => $q->where('school_id', $schoolId)),
             ],
-            'graduation_year' => ['required', 'integer', 'min:2000', 'max:' . (date('Y') + 1)],
+            'graduation_year' => ['required', 'integer', 'min:2000', 'max:'.(date('Y') + 1)],
             'phone_number' => ['required', 'string', 'min:10', 'max:15'],
             'about_me' => ['nullable', 'string', 'max:1000'],
         ]);
@@ -64,7 +63,7 @@ class AlumniController extends Controller
     {
         $actor = $request->user();
 
-        if (!$actor->isSuperAdmin() && $profile->user?->school_id !== $actor->school_id) {
+        if (! $actor->isSuperAdmin() && $profile->school_id !== $actor->school_id) {
             abort(403);
         }
 

@@ -16,8 +16,12 @@ class DashboardController extends Controller
         $profile = $user->alumniProfile;
         $tracer = $profile?->tracerSubmission;
 
-        $applicationsCount = $user->jobApplications()->count();
-        $acceptedCount = $user->jobApplications()->where('status', 'accepted')->count();
+        $applicationAgg = $user->jobApplications()
+            ->selectRaw("COUNT(*) as total_count, COALESCE(SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END), 0) as accepted_count")
+            ->first();
+
+        $applicationsCount = (int) ($applicationAgg?->total_count ?? 0);
+        $acceptedCount = (int) ($applicationAgg?->accepted_count ?? 0);
         $eventsCount = $user->eventParticipants()->count();
 
         $latestJobs = JobVacancy::with('school')

@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\School;
 use App\Models\User;
+use App\Services\DashboardCacheService;
 use App\Services\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,7 +13,10 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    public function __construct(protected OtpService $otpService) {}
+    public function __construct(
+        protected OtpService $otpService,
+        protected DashboardCacheService $dashboardCache,
+    ) {}
 
     public function showLogin(): View
     {
@@ -34,7 +37,7 @@ class AuthController extends Controller
             ->orWhere('nisn', $credentials['identifier'])
             ->first();
 
-        if (!$user || !Hash::check($credentials['password'], $user->password)) {
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return back()
                 ->withInput($request->only('identifier'))
                 ->withErrors(['identifier' => 'Email, NISN, atau kata sandi salah.']);
@@ -59,7 +62,7 @@ class AuthController extends Controller
 
     public function showRegister(): View
     {
-        $schools = School::where('is_active', true)->orderBy('name')->get();
+        $schools = $this->dashboardCache->getActiveSchools();
 
         return view('auth.register', compact('schools'));
     }
@@ -116,7 +119,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->firstOrFail();
 
-        if (!$this->otpService->verify($user, $data['otp'], 'verify')) {
+        if (! $this->otpService->verify($user, $data['otp'], 'verify')) {
             return back()
                 ->withInput()
                 ->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kedaluwarsa (berlaku 5 menit).']);
@@ -141,7 +144,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->firstOrFail();
 
-        if ($data['context'] === 'verify' && !is_null($user->email_verified_at)) {
+        if ($data['context'] === 'verify' && ! is_null($user->email_verified_at)) {
             return redirect()->route('login')->with('success', 'Akun ini sudah terverifikasi. Silakan login.');
         }
 
@@ -192,7 +195,7 @@ class AuthController extends Controller
 
         $user = User::where('email', $data['email'])->firstOrFail();
 
-        if (!$this->otpService->verify($user, $data['otp'], 'reset')) {
+        if (! $this->otpService->verify($user, $data['otp'], 'reset')) {
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors(['otp' => 'Kode OTP tidak valid atau sudah kedaluwarsa.']);

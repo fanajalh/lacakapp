@@ -27,7 +27,7 @@
         <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-4 py-2 text-xs font-semibold transition cursor-pointer">Filter</button>
     </form>
 
-    <a href="{{ route('admin.tracers.export') }}" class="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-emerald-700 text-white px-4 py-2 text-xs font-semibold transition">
+    <a href="{{ route('admin.tracers.export') }}" data-no-spa class="inline-flex items-center justify-center gap-2 bg-[#16a34a] hover:bg-emerald-700 text-white px-4 py-2 text-xs font-semibold transition">
         <i data-lucide="download" class="h-3.5 w-3.5"></i>
         <span>Export Excel (.xlsx)</span>
     </a>
