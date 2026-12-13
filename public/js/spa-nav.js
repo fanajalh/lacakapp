@@ -324,6 +324,7 @@
         const path = urlObj.pathname;
         if (
             path.startsWith('/admin/export/') ||
+            path.includes('/export') ||
             path.startsWith('/dokumen/') ||
             path === '/logout'
         ) {
@@ -478,6 +479,7 @@
         }
         const controller = new AbortController();
         activeController = controller;
+        const fetchTimeout = setTimeout(() => controller.abort(), 12000);
 
         startProgress();
 
@@ -496,6 +498,9 @@
                     prefetched = null;
                     response = await cachedPromise;
                 } else {
+                    if (prefetched && prefetched.controller) {
+                        prefetched.controller.abort();
+                    }
                     prefetched = null;
                     response = await fetchPage(targetUrl, controller.signal);
                 }
@@ -616,6 +621,7 @@
             }
             window.location.href = targetUrl;
         } finally {
+            clearTimeout(fetchTimeout);
             if (activeController === controller) {
                 activeController = null;
             }
@@ -653,9 +659,14 @@
 
         clearTimeout(hoverTimer);
         hoverTimer = setTimeout(() => {
+            if (prefetched && prefetched.controller) {
+                prefetched.controller.abort();
+            }
+            const prefetchController = new AbortController();
             prefetched = {
                 url,
-                promise: fetchPage(url),
+                controller: prefetchController,
+                promise: fetchPage(url, prefetchController.signal),
                 ts: Date.now(),
             };
             prefetched.promise.catch(() => {
@@ -664,6 +675,15 @@
                 }
             });
         }, 65);
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (activeController) {
+            activeController.abort();
+        }
+        if (prefetched && prefetched.controller) {
+            prefetched.controller.abort();
+        }
     });
 
     document.addEventListener('mouseout', (event) => {

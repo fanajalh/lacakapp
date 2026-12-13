@@ -30,6 +30,7 @@
                         :value="(string) $schoolId"
                         placeholder="Semua Sumber"
                         :options="['pusat' => 'BKK Pusat (Semua SMK)'] + $schools->pluck('name', 'id')->all()"
+                        :auto-submit="true"
                         class="w-full sm:w-48"
                     />
                     <div class="flex gap-2 flex-1">

@@ -35,8 +35,8 @@
             @endif
         </td>
         <td class="px-5 py-3.5 text-right whitespace-nowrap">
-            <div class="inline-flex items-center gap-1.5">
-                <button type="button" @click="editingId = editingId === {{ $u->id }} ? null : {{ $u->id }}" class="inline-flex items-center gap-1 border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0f172a] hover:border-[#0084f4] hover:text-[#0084f4] transition cursor-pointer">
+            <div class="inline-flex items-center gap-1">
+                <button type="button" @click="editingId = editingId === {{ $u->id }} ? null : {{ $u->id }}" class="inline-flex items-center gap-1 border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-[#0f172a] hover:border-[#0084f4] hover:text-[#0084f4] transition cursor-pointer">
                     <i data-lucide="pencil" class="h-3 w-3"></i>
                     <span x-text="editingId === {{ $u->id }} ? 'Tutup' : 'Edit'">Edit</span>
                 </button>
@@ -47,9 +47,9 @@
                         data-confirm-label="Ya, Hapus"
                         class="inline">
                         @csrf @method('DELETE')
-                        <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
-                            <i data-lucide="trash-2" class="h-3 w-3"></i>
-                            <span>Hapus</span>
+                        <button type="submit" title="Hapus pengguna" class="inline-flex items-center gap-1 border border-transparent px-2 py-1 text-xs font-semibold text-[#64748b] hover:text-[#be123c] hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer">
+                            <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
+                            <span class="sr-only sm:not-sr-only">Hapus</span>
                         </button>
                     </form>
                 @endif

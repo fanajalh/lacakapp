@@ -32,16 +32,16 @@
             <p class="text-[11px] text-slate-400">{{ $app->created_at->format('d M Y, H:i') }}</p>
         </td>
         <td class="px-4 py-3 align-top text-xs max-w-xs space-y-2">
-            <div class="flex flex-wrap items-center gap-1.5">
+            <div class="inline-flex items-center border border-slate-300 bg-white divide-x divide-slate-300 whitespace-nowrap">
                 <button type="button"
                     onclick="window.lacakPreviewCv && window.lacakPreviewCv(@js(route('documents.cv', $app)), @js('CV Pelamar: ' . ($app->user?->name ?? 'Alumni')))"
-                    class="inline-flex items-center gap-1.5 border border-slate-300 bg-[#fafbfc] hover:border-[#0084f4] px-2.5 py-1.5 font-semibold text-[#0f172a] transition cursor-pointer">
+                    class="inline-flex items-center gap-1.5 hover:bg-[#f2f6fb] px-2.5 py-1.5 font-semibold text-[#0f172a] transition cursor-pointer">
                     <i data-lucide="file-text" class="h-3.5 w-3.5 text-[#0084f4]"></i>
                     <span>Pratinjau CV</span>
                 </button>
-                <a href="{{ route('documents.cv', $app) }}" target="_blank" data-no-spa
-                    class="inline-flex items-center gap-1 border border-slate-300 bg-white hover:border-[#0084f4] px-2.5 py-1.5 font-semibold text-[#0084f4] transition">
-                    <span>Tab Baru</span>
+                <a href="{{ route('documents.cv', $app) }}" target="_blank" data-no-spa title="Buka CV di tab baru"
+                    class="inline-flex items-center justify-center hover:bg-[#f2f6fb] px-2 py-1.5 text-[#64748b] hover:text-[#0084f4] transition">
+                    <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
                 </a>
             </div>
             @if($app->cover_letter)
@@ -59,7 +59,7 @@
                         size="sm"
                         class="flex-1 min-w-0"
                     />
-                    <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">Simpan</button>
+                    <button type="submit" class="border border-slate-300 bg-white hover:bg-[#0f172a] hover:text-white hover:border-[#0f172a] text-[#0f172a] px-3 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">Simpan</button>
                 </div>
                 <input type="text" name="admin_notes" value="{{ $app->admin_notes }}" placeholder="Catatan untuk pelamar (opsional)..."
                     class="w-full border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#0084f4] focus:outline-none">
@@ -72,9 +72,9 @@
                 data-confirm-label="Ya, Hapus"
                 class="inline">
                 @csrf @method('DELETE')
-                <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
+                <button type="submit" title="Hapus lamaran" class="inline-flex items-center gap-1 border border-transparent px-2 py-1.5 text-xs font-semibold text-[#64748b] hover:text-[#be123c] hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer">
                     <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-                    <span>Hapus</span>
+                    <span class="sr-only sm:not-sr-only">Hapus</span>
                 </button>
             </form>
         </td>

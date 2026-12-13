@@ -10,7 +10,8 @@
     const getLoader = () => document.getElementById('lacak-page-loader');
     const getTopBar = () => document.getElementById('lacak-top-bar');
 
-    const showPageLoader = (text) => {
+    const showPageLoader = (text, maxDurationMs) => {
+        clearTimeout(loaderTimeout);
         const topBar = getTopBar();
         if (topBar) {
             topBar.style.display = 'block';
@@ -26,6 +27,13 @@
         }
         loader.style.display = 'flex';
         loader.setAttribute('aria-hidden', 'false');
+
+        // Failsafe: jangan pernah biarkan overlay mengunci halaman selamanya (mis. unduhan atau refresh dibatalkan)
+        const safetyMs = typeof maxDurationMs === 'number' && maxDurationMs > 0 ? maxDurationMs : 8000;
+        loaderTimeout = setTimeout(() => {
+            hidePageLoader();
+            document.querySelectorAll('form').forEach(resetFormButtons);
+        }, safetyMs);
     };
 
     const hidePageLoader = () => {
@@ -135,14 +143,22 @@
         if (!link) {
             return;
         }
-        const href = link.getAttribute('href') || '';
-        if (link.hasAttribute('download') || href.includes('/admin/export/') || href.includes('/dokumen/')) {
+        const href = (link.getAttribute('href') || '').toLowerCase();
+        if (
+            link.hasAttribute('download') ||
+            link.hasAttribute('data-download') ||
+            link.target === '_blank' ||
+            href.includes('/export') ||
+            href.includes('/dokumen/') ||
+            href.includes('/print')
+        ) {
             exportDownloadIntent = true;
+            hidePageLoader();
             setTimeout(() => {
                 exportDownloadIntent = false;
-            }, 2500);
+            }, 6000);
         }
-    });
+    }, true);
 
     // Tangkap konfirmasi modal & anti-spam submit di seluruh form
     document.addEventListener('submit', (event) => {
@@ -221,18 +237,18 @@
         }
     }, true);
 
-    // Deteksi refresh keyboard (F5 / Ctrl+R / Cmd+R) serta perpindahan/muat ulang halaman
-    document.addEventListener('keydown', (event) => {
-        const key = (event.key || '').toLowerCase();
-        if (key === 'f5' || ((event.ctrlKey || event.metaKey) && key === 'r')) {
-            showPageLoader('Memuat...');
-        }
-    });
-
+    // Tampilkan bar tipis saja saat perpindahan halaman penuh (tanpa overlay mengunci layar jika download/batal)
     window.addEventListener('beforeunload', () => {
-        if (!exportDownloadIntent) {
-            showPageLoader('Memuat...');
+        if (exportDownloadIntent) {
+            return;
         }
+        const topBar = getTopBar();
+        if (topBar) {
+            topBar.style.display = 'block';
+            topBar.setAttribute('aria-hidden', 'false');
+        }
+        clearTimeout(loaderTimeout);
+        loaderTimeout = setTimeout(hidePageLoader, 3500);
     });
 
     const onReady = () => {
@@ -247,8 +263,10 @@
     }
 
     window.addEventListener('load', hidePageLoader);
-    window.addEventListener('pageshow', () => {
-        hidePageLoader();
-        document.querySelectorAll('form').forEach(resetFormButtons);
+    window.addEventListener('pageshow', onReady);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            hidePageLoader();
+        }
     });
 })();

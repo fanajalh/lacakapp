@@ -60,11 +60,16 @@
         var topBar = document.getElementById('lacak-top-bar');
         var overlay = document.getElementById('lacak-page-loader');
         var slowTimer = null;
+        var failsafeTimer = null;
 
         var hideInitial = function () {
             if (slowTimer) {
                 clearTimeout(slowTimer);
                 slowTimer = null;
+            }
+            if (failsafeTimer) {
+                clearTimeout(failsafeTimer);
+                failsafeTimer = null;
             }
             if (topBar) {
                 topBar.style.display = 'none';
@@ -84,8 +89,11 @@
                     overlay.style.display = 'flex';
                     overlay.setAttribute('aria-hidden', 'false');
                 }
-            }, 180);
+            }, 400);
+            failsafeTimer = setTimeout(hideInitial, 3500);
             document.addEventListener('DOMContentLoaded', hideInitial, { once: true });
+            window.addEventListener('load', hideInitial, { once: true });
+            window.addEventListener('pageshow', hideInitial);
         }
     })();
 </script>

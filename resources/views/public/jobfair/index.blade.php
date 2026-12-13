@@ -42,6 +42,7 @@
                     :value="$type"
                     placeholder="Semua Jenis Kegiatan"
                     :options="\App\Models\Event::eventTypeLabels()"
+                    :auto-submit="true"
                     class="w-full sm:w-48"
                 />
                 <div class="flex gap-2 flex-1">

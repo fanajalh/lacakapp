@@ -7,6 +7,7 @@
     'size' => 'md',
     'disabledExpr' => null,
     'onChange' => null,
+    'autoSubmit' => false,
     'searchable' => null,
     'searchPlaceholder' => 'Cari pilihan...',
 ])
@@ -60,12 +61,27 @@
             return this.optionsList.some(item => item.l.includes(q));
         },
         choose(val, lbl) {
+            const changed = this.selected !== val;
             this.selected = val;
             this.label = lbl;
             this.open = false;
             this.query = '';
             @if($onChange)
                 {!! $onChange !!};
+            @endif
+            @if($autoSubmit)
+                if (changed) {
+                    this.$nextTick(() => {
+                        const f = this.$el.closest('form');
+                        if (f) {
+                            if (typeof f.requestSubmit === 'function') {
+                                f.requestSubmit();
+                            } else {
+                                f.submit();
+                            }
+                        }
+                    });
+                }
             @endif
         }
     }"

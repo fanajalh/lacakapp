@@ -55,6 +55,8 @@ class SiteSetting extends Model
             'encryption' => 'tls',
             'username' => (string) (config('mail.mailers.smtp.username') ?? ''),
             'password_encrypted' => null,
+            'appscript_url' => (string) config('mail.mailers.appscript.endpoint', ''),
+            'appscript_token_encrypted' => null,
             'from_address' => (string) config('mail.from.address', 'noreply@lacak.app'),
             'from_name' => (string) config('mail.from.name', 'Lacak.app'),
         ];

@@ -6,6 +6,14 @@
 @section('content')
 @php
     $pageIds = $applications->pluck('id')->values()->all();
+    $appSchoolOptions = [];
+    if (auth()->user()->isSuperAdmin()) {
+        $sbMap = $schoolBreakdown->keyBy('school_id');
+        foreach ($schools as $sch) {
+            $cnt = $sbMap->get($sch->id)['total'] ?? 0;
+            $appSchoolOptions[(string) $sch->id] = $sch->code . ' · ' . $sch->name . " ({$cnt})";
+        }
+    }
 @endphp
 
 <div class="space-y-4" x-data="{
@@ -23,9 +31,9 @@
         }
     }
 }" @lacak-feed-appended.window="if ($event.detail?.target === '#admin-applications-tbody' && Array.isArray($event.detail.ids)) { pageIds = [...new Set([...pageIds, ...$event.detail.ids])]; }">
-    {{-- Filter Lowongan, Asal Sekolah & Tab Status --}}
+    {{-- Tab Status + Filter Bar --}}
     <div class="bg-white border border-slate-300 divide-y divide-slate-200">
-        <div class="p-3.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+        <div class="px-5 flex items-center gap-5 overflow-x-auto text-xs">
             @foreach(['' => 'Semua', 'pending' => 'Menunggu BKK', 'reviewed' => 'Ditinjau BKK', 'forwarded' => 'Diserahkan ke HRD', 'accepted' => 'Diterima', 'rejected' => 'Tidak Lolos'] as $k => $lbl)
                 @php
                     $params = array_filter([
@@ -36,47 +44,25 @@
                     ], fn ($v) => $v !== null);
                 @endphp
                 <a href="{{ route('admin.applications.index', $params) }}"
-                    class="border px-3 py-1.5 whitespace-nowrap transition {{ $status === $k ? 'border-[#0f172a] bg-[#0f172a] text-white' : 'border-slate-300 bg-white text-[#64748b] hover:border-[#0084f4] hover:text-[#0f172a]' }}">
-                    {{ $lbl }} <span class="opacity-75">({{ $statusCounts[$k] ?? 0 }})</span>
+                    class="py-3 border-b-2 whitespace-nowrap inline-flex items-center gap-1.5 transition {{ $status === $k ? 'border-[#0f172a] text-[#0f172a] font-bold' : 'border-transparent text-[#64748b] hover:text-[#0f172a] font-medium' }}">
+                    <span>{{ $lbl }}</span>
+                    <span class="px-1.5 py-0.5 text-[11px] tabular-nums {{ $status === $k ? 'bg-[#0f172a] text-white' : 'bg-slate-100 text-[#475569]' }}">{{ $statusCounts[$k] ?? 0 }}</span>
                 </a>
             @endforeach
         </div>
 
-        @if(auth()->user()->isSuperAdmin() && $schoolBreakdown->isNotEmpty())
-            <div class="px-3.5 py-3 bg-[#fafbfc] space-y-2">
-                <p class="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                    Asal Sekolah Pelamar {{ $selectedJob ? 'pada Lowongan Ini' : '(Semua Lowongan)' }}:
-                </p>
-                <div class="flex flex-wrap gap-2 text-xs">
-                    <a href="{{ route('admin.applications.index', array_filter(['job_id' => $jobId > 0 ? $jobId : null, 'status' => $status !== '' ? $status : null, 'search' => $search !== '' ? $search : null])) }}"
-                        class="border px-3 py-1.5 transition {{ $schoolId === 0 ? 'border-[#0084f4] bg-[#f2f6fb] text-[#0084f4] font-bold' : 'border-slate-300 bg-white text-[#475569] hover:border-[#0084f4]' }}">
-                        Semua Sekolah ({{ $schoolBreakdown->sum('total') }})
-                    </a>
-                    @foreach($schoolBreakdown as $sb)
-                        @if($sb['school_id'] > 0)
-                            <a href="{{ route('admin.applications.index', array_filter(['job_id' => $jobId > 0 ? $jobId : null, 'school_id' => $sb['school_id'], 'status' => $status !== '' ? $status : null, 'search' => $search !== '' ? $search : null])) }}"
-                                class="border px-3 py-1.5 transition {{ $schoolId === $sb['school_id'] ? 'border-[#0084f4] bg-[#f2f6fb] text-[#0084f4] font-bold' : 'border-slate-300 bg-white text-[#0f172a] hover:border-[#0084f4]' }}">
-                                <span class="font-bold">{{ $sb['code'] }}</span>
-                                <span class="text-[#64748b] ml-1">{{ $sb['total'] }} pelamar</span>
-                            </a>
-                        @endif
-                    @endforeach
-                </div>
-            </div>
-        @endif
-
-        <form method="GET" action="{{ route('admin.applications.index') }}" class="px-3.5 py-3 bg-[#fafbfc] flex flex-col lg:flex-row lg:items-stretch gap-2.5">
+        <form method="GET" action="{{ route('admin.applications.index') }}" class="px-5 py-3 bg-[#fafbfc] flex flex-col lg:flex-row lg:items-center gap-2.5">
             @if($status !== '')
                 <input type="hidden" name="status" value="{{ $status }}">
             @endif
-            <div class="w-full lg:w-72 shrink-0">
+            <div class="w-full lg:w-64 shrink-0">
                 <x-ui.dropdown-select
                     name="job_id"
                     :value="$jobId > 0 ? (string) $jobId : ''"
                     placeholder="Semua Lowongan Kerja"
                     :options="$jobs->mapWithKeys(fn ($j) => [$j->id => $j->title . ' (' . $j->company_name . ')'])->all()"
                     size="sm"
-                    onChange="$nextTick(() => $el.closest('form').requestSubmit())"
+                    :auto-submit="true"
                 />
             </div>
             @if(auth()->user()->isSuperAdmin())
@@ -85,29 +71,29 @@
                         name="school_id"
                         :value="$schoolId > 0 ? (string) $schoolId : ''"
                         placeholder="Semua Sekolah Pelamar"
-                        :options="$schools->pluck('name', 'id')->all()"
+                        :options="$appSchoolOptions"
                         size="sm"
-                        onChange="$nextTick(() => $el.closest('form').requestSubmit())"
+                        :auto-submit="true"
                     />
                 </div>
             @endif
-            <div class="w-full sm:w-40 shrink-0">
+            <div class="w-full sm:w-28 shrink-0">
                 <x-ui.dropdown-select
                     name="per_page"
                     :value="(string) $perPage"
-                    :options="['10' => 'Ambil 10', '25' => 'Ambil 25', '50' => 'Ambil 50', '100' => 'Ambil 100', 'all' => 'Semua Data']"
+                    :options="['10' => '10 baris', '25' => '25 baris', '50' => '50 baris', '100' => '100 baris', 'all' => 'Semua']"
                     size="sm"
                     :searchable="false"
-                    onChange="$nextTick(() => $el.closest('form').requestSubmit())"
+                    :auto-submit="true"
                 />
             </div>
             <div class="flex items-stretch gap-2 flex-1 min-w-0">
                 <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, NISN, atau email pelamar..."
                     class="border border-slate-300 bg-white px-3 py-1.5 text-xs flex-1 min-w-0 focus:border-[#0084f4] focus:outline-none">
-                <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-4 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">Filter</button>
+                <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-4 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">Cari</button>
                 @if($jobId > 0 || $schoolId > 0 || $search !== '')
                     <a href="{{ route('admin.applications.index', $status !== '' ? ['status' => $status] : []) }}"
-                        class="inline-flex items-center border border-slate-300 bg-white hover:border-[#0f172a] px-3 py-1.5 text-xs font-semibold text-[#475569] shrink-0">
+                        class="inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-[#64748b] hover:text-[#0f172a] shrink-0">
                         Reset
                     </a>
                 @endif
@@ -190,17 +176,19 @@
         </div>
     @endif
 
-    {{-- Bulk Update Bar --}}
+    {{-- Bulk Update Bar (muncul kontekstual saat ada pelamar dicentang) --}}
     <form method="POST" action="{{ route('admin.applications.bulk-status') }}"
-        class="bg-white border border-slate-300 p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        x-show="selectedIds.length > 0" x-cloak
+        class="bg-[#f2f6fb] border border-[#0084f4] px-4 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
         @csrf @method('PATCH')
         <template x-for="id in selectedIds" :key="'bulk-' + id">
             <input type="hidden" name="application_ids[]" :value="id">
         </template>
 
         <div class="flex items-center gap-2.5 text-xs shrink-0">
-            <span class="inline-flex items-center justify-center h-6 min-w-[24px] px-1.5 font-bold bg-[#0f172a] text-white tabular-nums" x-text="selectedIds.length">0</span>
-            <span class="font-semibold text-[#475569]">pelamar dipilih untuk aksi massal</span>
+            <span class="inline-flex items-center justify-center h-6 min-w-[24px] px-1.5 font-bold bg-[#0084f4] text-white tabular-nums" x-text="selectedIds.length">0</span>
+            <span class="font-semibold text-[#0f172a]">pelamar dipilih</span>
+            <button type="button" @click="selectedIds = []" class="text-[11px] font-semibold text-[#64748b] hover:text-[#0f172a] underline cursor-pointer">Batal</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 flex-1 xl:justify-end">
@@ -212,11 +200,11 @@
                     size="sm"
                 />
             </div>
-            <input type="text" name="admin_notes" placeholder="Catatan massal (opsional, misal: Jadwal tes / info HRD)..."
-                class="border border-slate-300 px-3 py-1.5 text-xs flex-1 min-w-[200px] max-w-md">
-            <button type="submit" :disabled="selectedIds.length === 0"
-                class="bg-[#0084f4] hover:bg-[#0267c1] disabled:bg-slate-300 disabled:cursor-not-allowed text-white px-4 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">
-                Terapkan ke Terpilih
+            <input type="text" name="admin_notes" placeholder="Catatan massal (opsional)..."
+                class="border border-slate-300 bg-white px-3 py-1.5 text-xs flex-1 min-w-[180px] max-w-md focus:border-[#0084f4] focus:outline-none">
+            <button type="submit"
+                class="bg-[#0084f4] hover:bg-[#0267c1] text-white px-4 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">
+                Terapkan Status
             </button>
         </div>
     </form>

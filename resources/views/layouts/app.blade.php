@@ -23,17 +23,9 @@
     @stack('head')
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui'] }
-                }
-            }
-        }
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) ?: 1 }}">
     <style>
         html { scroll-behavior: smooth; }
         [x-cloak] { display: none !important; }
@@ -49,10 +41,10 @@
         }
     </style>
     @include('partials.scrollbar-styles')
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script defer src="{{ asset('js/spa-nav.js') }}"></script>
-    <script defer src="{{ asset('js/ux-helpers.js') }}"></script>
+    <script defer src="{{ asset('js/vendor/lucide.min.js') }}?v={{ @filemtime(public_path('js/vendor/lucide.min.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/vendor/alpine.min.js') }}?v={{ @filemtime(public_path('js/vendor/alpine.min.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/spa-nav.js') }}?v={{ @filemtime(public_path('js/spa-nav.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/ux-helpers.js') }}?v={{ @filemtime(public_path('js/ux-helpers.js')) ?: 1 }}"></script>
 </head>
 <body data-spa-layout="app" class="min-h-screen bg-white text-[#0f172a] antialiased flex flex-col">
     @include('partials.page-loader')

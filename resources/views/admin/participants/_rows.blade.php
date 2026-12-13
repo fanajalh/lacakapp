@@ -38,7 +38,7 @@
             @endif
         </td>
         <td class="px-4 py-3 align-top">
-            <form method="POST" action="{{ route('admin.participants.status', $row) }}" class="flex items-center gap-2">
+            <form method="POST" action="{{ route('admin.participants.status', $row) }}" class="flex items-center gap-1.5">
                 @csrf @method('PATCH')
                 <x-ui.dropdown-select
                     name="status"
@@ -47,7 +47,7 @@
                     size="sm"
                     class="min-w-[130px]"
                 />
-                <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer">Simpan</button>
+                <button type="submit" class="border border-slate-300 bg-white hover:bg-[#0f172a] hover:text-white hover:border-[#0f172a] text-[#0f172a] px-3 py-1.5 text-xs font-semibold transition cursor-pointer shrink-0">Simpan</button>
             </form>
         </td>
         <td class="px-4 py-3 align-top text-right whitespace-nowrap">
@@ -57,9 +57,9 @@
                 data-confirm-label="Ya, Hapus"
                 class="inline">
                 @csrf @method('DELETE')
-                <button type="submit" class="inline-flex items-center gap-1 border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-[#be123c] hover:bg-[#be123c] hover:text-white hover:border-[#be123c] transition cursor-pointer">
+                <button type="submit" title="Hapus peserta" class="inline-flex items-center gap-1 border border-transparent px-2 py-1.5 text-xs font-semibold text-[#64748b] hover:text-[#be123c] hover:bg-rose-50 hover:border-rose-200 transition cursor-pointer">
                     <i data-lucide="trash-2" class="h-3.5 w-3.5"></i>
-                    <span>Hapus</span>
+                    <span class="sr-only sm:not-sr-only">Hapus</span>
                 </button>
             </form>
         </td>

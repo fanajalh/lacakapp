@@ -21,6 +21,9 @@ class SecurityHeadersMiddleware
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
         $response->headers->set('Cross-Origin-Opener-Policy', 'same-origin');
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+        if (! $response->headers->has('Content-Security-Policy')) {
+            $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'");
+        }
 
         $isHrdRoute = $request->is('hrd/lowongan/*');
         $isSensitiveRoute = $isHrdRoute

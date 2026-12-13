@@ -18,9 +18,10 @@ class PublicPortalController extends Controller
 
     public function newsIndex(Request $request): View|JsonResponse
     {
-        $search = trim((string) $request->query('search', ''));
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
         $escapedSearch = addcslashes($search, '%_\\');
-        $category = (string) $request->query('category', '');
+        $rawCategory = (string) $request->query('category', '');
+        $category = array_key_exists($rawCategory, News::categoryLabels()) ? $rawCategory : '';
 
         $articles = News::with(['school', 'author'])
             ->withCount([
@@ -81,9 +82,10 @@ class PublicPortalController extends Controller
 
     public function jobsIndex(Request $request): View|JsonResponse
     {
-        $search = trim((string) $request->query('search', ''));
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
         $escapedSearch = addcslashes($search, '%_\\');
-        $schoolId = (string) $request->query('school_id', '');
+        $rawSchool = (string) $request->query('school_id', '');
+        $schoolId = ($rawSchool === 'pusat' || ctype_digit($rawSchool)) ? $rawSchool : '';
 
         $jobs = JobVacancy::with('school')
             ->withCount('jobApplications')
@@ -134,9 +136,10 @@ class PublicPortalController extends Controller
 
     public function jobfairIndex(Request $request): View|JsonResponse
     {
-        $search = trim((string) $request->query('search', ''));
+        $search = mb_substr(trim((string) $request->query('search', '')), 0, 100);
         $escapedSearch = addcslashes($search, '%_\\');
-        $type = (string) $request->query('type', '');
+        $rawType = (string) $request->query('type', '');
+        $type = array_key_exists($rawType, Event::eventTypeLabels()) ? $rawType : '';
 
         $events = Event::with('school')
             ->withCount('participants')

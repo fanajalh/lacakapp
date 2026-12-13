@@ -38,6 +38,7 @@
                         :value="$filters['school_id'] > 0 ? (string) $filters['school_id'] : ''"
                         placeholder="Semua Sekolah Mitra"
                         :options="$schools->pluck('name', 'id')->all()"
+                        :auto-submit="true"
                         size="sm"
                     />
                 </div>
@@ -49,6 +50,7 @@
                     :value="$filters['graduation_year'] > 0 ? (string) $filters['graduation_year'] : ''"
                     placeholder="Semua Angkatan"
                     :options="collect($years)->mapWithKeys(fn ($y) => [$y => 'Lulus ' . $y])->all()"
+                    :auto-submit="true"
                     size="sm"
                 />
             </div>
@@ -130,7 +132,7 @@
                         <p class="text-[11px] text-[#64748b] mt-1 leading-relaxed">{{ $exp['desc'] }}</p>
                     </div>
                     <div class="flex items-center gap-1.5 text-xs font-semibold">
-                        <a href="{{ route('admin.analytics.export', $queryParams + ['type' => $exp['type']]) }}" data-no-spa
+                        <a href="{{ route('admin.analytics.export', $queryParams + ['type' => $exp['type']]) }}" download data-download data-no-spa
                             class="flex-1 inline-flex items-center justify-center gap-1 bg-[#16a34a] hover:bg-emerald-700 text-white px-2.5 py-2 transition">
                             <i data-lucide="download" class="h-3.5 w-3.5"></i>
                             <span>Excel</span>

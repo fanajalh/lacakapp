@@ -8,17 +8,9 @@
     <title>@yield('title', 'Dashboard | Lacak.app')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui'] }
-                }
-            }
-        }
-    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ @filemtime(public_path('css/app.css')) ?: 1 }}">
     <style>
         [x-cloak] { display: none !important; }
         select {
@@ -43,11 +35,11 @@
         }
     </style>
     @include('partials.scrollbar-styles')
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-    <script defer src="{{ asset('js/spa-nav.js') }}"></script>
-    <script defer src="{{ asset('js/ux-helpers.js') }}"></script>
+    <script defer src="{{ asset('js/vendor/lucide.min.js') }}?v={{ @filemtime(public_path('js/vendor/lucide.min.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/vendor/chart.umd.min.js') }}?v={{ @filemtime(public_path('js/vendor/chart.umd.min.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/vendor/alpine.min.js') }}?v={{ @filemtime(public_path('js/vendor/alpine.min.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/spa-nav.js') }}?v={{ @filemtime(public_path('js/spa-nav.js')) ?: 1 }}"></script>
+    <script defer src="{{ asset('js/ux-helpers.js') }}?v={{ @filemtime(public_path('js/ux-helpers.js')) ?: 1 }}"></script>
 </head>
 @php
     $authUser = auth()->user();

@@ -12,7 +12,7 @@ class GuestPageCacheMiddleware
 {
     private const CSRF_PLACEHOLDER = '__LACAK_CSRF_TOKEN__';
 
-    private const TTL_SECONDS = 60;
+    private const TTL_SECONDS = 300;
 
     public function __construct(protected DashboardCacheService $cacheService) {}
 

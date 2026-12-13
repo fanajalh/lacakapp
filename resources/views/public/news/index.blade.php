@@ -22,6 +22,7 @@
                     :value="$category"
                     placeholder="Semua Kategori"
                     :options="\App\Models\News::categoryLabels()"
+                    :auto-submit="true"
                     class="w-full sm:w-44"
                 />
                 <div class="flex gap-2 flex-1">

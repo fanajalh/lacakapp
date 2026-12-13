@@ -65,6 +65,12 @@ return [
             'transport' => 'resend',
         ],
 
+        'appscript' => [
+            'transport' => 'appscript',
+            'endpoint' => env('APPSCRIPT_MAIL_URL', ''),
+            'token' => env('APPSCRIPT_MAIL_TOKEN', ''),
+        ],
+
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),

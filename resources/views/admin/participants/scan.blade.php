@@ -27,28 +27,30 @@
                         placeholder="Semua Kegiatan Sekolah"
                         :options="$events->mapWithKeys(fn ($e) => [$e->id => $e->title])->all()"
                         size="md"
-                        onChange="$nextTick(() => $el.closest('form').requestSubmit())"
+                        :auto-submit="true"
                     />
                     <p class="text-[11px] text-[#64748b]">Pilih 1 kegiatan jika ingin menolak tiket dari kegiatan lain.</p>
                 </form>
 
                 {{-- Kamera QR --}}
                 <div class="border border-slate-300 bg-[#fafbfc] p-4 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <p class="text-xs font-bold text-[#0f172a]">Kamera Scanner QR</p>
-                        <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2.5">
+                        <p class="text-xs font-bold text-[#0f172a] whitespace-nowrap">Kamera Scanner QR</p>
+                        <div class="flex items-center gap-2 shrink-0">
                             <button type="button" id="btn-start-scan"
-                                class="bg-[#0084f4] hover:bg-[#0267c1] text-white px-3 py-1.5 text-xs font-semibold transition cursor-pointer">
-                                Aktifkan Kamera
+                                class="inline-flex items-center gap-1.5 border border-[#0084f4] bg-[#0084f4] hover:bg-[#0267c1] hover:border-[#0267c1] text-white px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i data-lucide="camera" class="h-3.5 w-3.5 shrink-0"></i>
+                                <span>Aktifkan Kamera</span>
                             </button>
                             <button type="button" id="btn-stop-scan" disabled
-                                class="border border-slate-300 bg-white disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-[#475569] cursor-pointer">
-                                Hentikan
+                                class="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:border-[#0f172a] hover:text-[#0f172a] disabled:opacity-40 disabled:cursor-not-allowed px-3 py-1.5 text-xs font-semibold text-[#475569] whitespace-nowrap transition cursor-pointer">
+                                <i data-lucide="square" class="h-3 w-3 shrink-0"></i>
+                                <span>Hentikan</span>
                             </button>
                         </div>
                     </div>
 
-                    <div id="qr-reader" class="w-full min-h-[220px] bg-white border border-dashed border-slate-300 flex items-center justify-center text-xs text-[#64748b]">
+                    <div id="qr-reader" class="w-full min-h-[220px] bg-white border border-dashed border-slate-300 p-4 text-center flex items-center justify-center text-xs text-[#64748b]">
                         Klik "Aktifkan Kamera" untuk memindai QR Code tiket peserta.
                     </div>
                 </div>
@@ -56,11 +58,11 @@
                 {{-- Input Manual / Barcode Scanner USB --}}
                 <form id="manual-scan-form" class="space-y-2 border-t border-slate-200 pt-4">
                     <label for="ticket-code-input" class="block text-xs font-bold text-[#0f172a]">Input Kode Tiket / USB Scanner</label>
-                    <div class="flex gap-2">
+                    <div class="flex items-stretch gap-2">
                         <input id="ticket-code-input" type="text" name="ticket_code" required autocomplete="off"
                             placeholder="Contoh: LCK-AB12CD34"
-                            class="flex-1 border border-slate-300 px-3 py-2 text-sm font-mono uppercase focus:border-[#0084f4] focus:outline-none">
-                        <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-4 py-2 text-xs font-bold transition cursor-pointer">
+                            class="flex-1 min-w-0 border border-slate-300 px-3 py-2 text-sm font-mono uppercase focus:border-[#0084f4] focus:outline-none">
+                        <button type="submit" class="bg-[#0f172a] hover:bg-[#0084f4] text-white px-4 py-2 text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer">
                             Check-in
                         </button>
                     </div>
