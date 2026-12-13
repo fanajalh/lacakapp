@@ -13,6 +13,7 @@ APP_NAME="Lacak.app"
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://bkk.sekolahanda.sch.id
+ASSET_URL=/
 
 LOG_CHANNEL=stack
 LOG_LEVEL=warning
@@ -26,6 +27,7 @@ DB_PASSWORD=ganti_dengan_password_kuat
 
 SESSION_DRIVER=file
 SESSION_LIFETIME=120
+SESSION_ENCRYPT=true
 SESSION_HTTP_ONLY=true
 SESSION_SAME_SITE=lax
 # Aktifkan true jika domain sudah menggunakan HTTPS:
@@ -36,11 +38,19 @@ CACHE_STORE=file
 # Wajib database atau redis agar rate-limiter anti-flood bersifat atomik saat multi-thread:
 CACHE_LIMITER=database
 
-# Isi daftar IP reverse proxy (Cloudflare/Nginx) jika berada di belakang proxy:
-TRUSTED_PROXIES=
+# Rate limit halaman publik per menit (user login dibatasi per User ID; tamu per IP)
+# Isi RATE_LIMIT_TRUSTED_IPS dengan IP publik Wi-Fi sekolah (pisahkan koma) saat acara besar:
+RATE_LIMIT_PUBLIC_PER_MINUTE=60
+RATE_LIMIT_SEARCH_PER_MINUTE=25
+RATE_LIMIT_TRUSTED_IPS=
+RATE_LIMIT_TRUSTED_PUBLIC_PER_MINUTE=300
+RATE_LIMIT_TRUSTED_SEARCH_PER_MINUTE=100
+
+# Hanya percaya IP reverse proxy yang sah (mis. 127.0.0.1,::1 untuk cloudflared lokal):
+TRUSTED_PROXIES=127.0.0.1,::1
 ```
 
-> **Catatan SMTP Email:** Konfigurasi SMTP dapat diubah langsung oleh Super Admin melalui menu **Pengaturan SMTP** (`/admin/smtp`) tanpa perlu mengedit `.env` berulang kali. Password SMTP disimpan dalam bentuk terenkripsi (`Crypt::encryptString`).
+> **Catatan Email (SMTP & Google Apps Script):** Konfigurasi pengiriman email dapat diatur langsung oleh Super Admin melalui menu **Pengaturan SMTP Email** (`/admin/smtp`) tanpa perlu mengedit `.env`. Jika jaringan/ISP sekolah memblokir port SMTP (`587`/`465`), pilih driver **Google Apps Script (HTTPS Port 443)** langsung di halaman yang sama. Password SMTP dan Secret Token Apps Script disimpan terenkripsi (`Crypt::encryptString`).
 
 ---
 
@@ -66,9 +76,10 @@ php artisan optimize
 ## 3. Optimasi Server Sekolah Windows (Laragon / Apache)
 
 1. **Jangan gunakan `php artisan serve` untuk operasional.** `artisan serve` di Windows bersifat *single-threaded* (~5 req/detik). Gunakan **Apache** atau **Nginx** di Laragon yang bersifat *multi-threaded*.
-2. **Arahkan DocumentRoot VirtualHost ke folder `public/`** (`C:/laragon/www/lacakapp/public`), bukan root proyek, agar file `.env` dan `storage/` tidak pernah dapat diakses langsung dari web.
-3. **Aktifkan Zend OPcache di `php.ini` Laragon** (berdampak sangat besar pada kecepatan PHP di Windows):
+2. **Arahkan DocumentRoot VirtualHost ke folder `public/`** (`C:/laragon/www/lacak_app/public`) dengan `Options -Indexes +FollowSymLinks`, bukan root proyek, agar file `.env` dan `storage/` tidak pernah dapat diakses langsung dari web.
+3. **Aktifkan Zend OPcache & matikan `expose_php` di `php.ini` Laragon** (berdampak sangat besar pada kecepatan PHP di Windows sekaligus menyembunyikan header `X-Powered-By`):
    ```ini
+   expose_php = Off
    zend_extension=opcache
    opcache.enable=1
    opcache.memory_consumption=128
@@ -77,7 +88,28 @@ php artisan optimize
    opcache.validate_timestamps=0
    ```
    Setelah mengubah `php.ini`, restart Apache dari panel Laragon. (Jika nanti melakukan update kode PHP saat `validate_timestamps=0`, restart Apache agar cache bytecode diperbarui.)
-4. **Pastikan izin tulis folder `storage/` dan `bootstrap/cache/`** tersedia untuk user layanan Apache/IIS.
+4. **Aktifkan MPM 150 thread, kompresi Gzip, browser cache & sembunyikan versi Apache di `httpd.conf`:**
+   ```apache
+   LoadModule deflate_module modules/mod_deflate.so
+   LoadModule expires_module modules/mod_expires.so
+   LoadModule filter_module modules/mod_filter.so
+   Include conf/extra/httpd-mpm.conf
+
+   KeepAlive On
+   MaxKeepAliveRequests 100
+   KeepAliveTimeout 2
+   ServerTokens Prod
+   ServerSignature Off
+   ```
+   *(Aturan Gzip, `Cache-Control: public, max-age=31536000, immutable` untuk CSS/JS self-hosted, dan blokir dotfile `.env`/`.bak`/`.sql`/`.log` sudah terpasang di `public/.htaccess`.)*
+5. **Jalankan Queue Worker sebagai Windows Service (NSSM)** agar pengiriman email OTP berjalan otomatis di latar belakang:
+   ```powershell
+   C:\nssm\nssm.exe install LacakQueue "C:\laragon\bin\php\php-8.3.37-Win32-vs16-x64\php.exe" "artisan queue:work --sleep=3 --tries=3 --max-time=3600"
+   C:\nssm\nssm.exe set LacakQueue AppDirectory "C:\laragon\www\lacak_app"
+   Start-Service LacakQueue
+   ```
+6. **Akses publik HTTPS tanpa IP Publik Statis (Cloudflare Tunnel):** pasang `cloudflared` mengarah ke `http://127.0.0.1:80` (`cloudflared service install <TOKEN>` untuk domain permanen, atau `cloudflared tunnel --url http://127.0.0.1:80` untuk uji cepat). Pastikan `ASSET_URL=/` dan `TRUSTED_PROXIES=127.0.0.1,::1` aktif di `.env`.
+7. **Pastikan izin tulis folder `storage/` dan `bootstrap/cache/`** tersedia untuk user layanan Apache/IIS, matikan mode Sleep Windows (`powercfg /change standby-timeout-ac 0`), dan aktifkan auto-start Laragon.
 
 ---
 

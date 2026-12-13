@@ -33,7 +33,8 @@
 ### Portal Publik & SEO
 - Beranda publik dengan statistik keterserapan lulusan ter-cache, lowongan kerja, Job Fair, dan berita terbaru.
 - URL ramah SEO berbasis `slug` (`/lowongan-kerja/{slug}`, `/job-fair/{slug}`, `/berita/{slug}`), JSON-LD Schema.org, serta `/sitemap.xml` otomatis ter-cache.
-- Feed 3 kolom dengan muat bertahap (*load-more* parsial), tombol Like, Komentar berjenjang dengan balasan resmi Admin BKK/Super Admin, dan tombol Bagikan (WhatsApp, X, Salin Link).
+- Feed 3 kolom dengan muat bertahap (*load-more* parsial), filter dropdown **auto-submit instan**, tombol Like, Komentar berjenjang dengan balasan resmi Admin BKK/Super Admin, dan tombol Bagikan (WhatsApp, X, Salin Link).
+- **Aset Self-Hosted & Cache Cepat**: Tailwind CSS v4 ter-minifikasi lokal (`public/css/app.css`), vendor JS lokal dengan `defer` (`Alpine.js`, `Lucide Icons`, `Chart.js`), Google Fonts non-blocking, serta kompresi Gzip & browser cache jangka panjang di `public/.htaccess`.
 - Halaman error khusus lengkap (`401`, `403`, `404`, `419`, `429`, `500`, `502`, `503`, `504`).
 
 ### Portal Alumni
@@ -45,13 +46,13 @@
 
 ### Panel Admin & Analitik Resmi
 - Dashboard statistik & grafik tren (ter-cache anti-stampede via `DashboardCacheService`).
-- Manajemen data skala besar (10.000+ user) dengan dropdown pencarian, pilihan batch `Ambil 10 / 25 / 50 / 100 / Semua Data`, serta aksi massal 1-query SQL.
-- **Scan QR Absensi** peserta kegiatan/Job Fair dengan deteksi kamera & input manual.
+- Manajemen data skala besar (10.000+ user) dengan tab status/role bersih, dropdown pencarian berjumlah per sekolah, pilihan batch `10 / 25 / 50 / 100 / Semua`, serta bar aksi massal kontekstual 1-query SQL.
+- **Scan QR Absensi** peserta kegiatan/Job Fair dengan deteksi kamera & input manual / USB Barcode Scanner.
 - **Kelola Like & Komentar Berita** (`/admin/news/interactions`) dengan isolasi per sekolah untuk Admin BKK dan akses penuh untuk Super Admin.
 - **Pusat Analitik & Ekspor Laporan Resmi** (`/admin/analytics`):
   - Cetak / PDF dengan **Kop Resmi** (Logo BKK Lacak.app di kiri & Logo Provinsi Jawa Tengah di kanan) mendukung batas baris hingga **Semua Data**.
   - Ekspor **Excel `.xlsx` asli** (OpenXML tanpa ketergantungan `ext-zip` melalui `SimpleXlsxWriter`) lengkap dengan lebar kolom otomatis, format tanggal rapi, header *freeze*, dan sanitasi anti-formula injection.
-- Pengaturan **SMTP Email** (password terenkripsi di database + tombol kirim email tes) dan **Kebijakan Privasi / Syarat & Ketentuan** langsung dari dashboard Super Admin.
+- Pengaturan **Pengiriman Email** (`/admin/smtp`) mendukung **SMTP Server** maupun **Google Apps Script (HTTPS Port 443)** untuk jaringan sekolah yang memblokir port `587`/`465` (password & secret token terenkripsi di database, template email HTML seragam, + uji kirim langsung), serta pengaturan **Kebijakan Privasi / Syarat & Ketentuan**.
 
 ---
 
@@ -59,7 +60,8 @@
 
 - **Backend**: PHP `^8.3`, Laravel `^13.17`
 - **Database**: MySQL 8 / MariaDB
-- **Frontend**: Blade, Tailwind CSS, Alpine.js, Lucide Icons, Chart.js, html5-qrcode
+- **Frontend**: Blade, Tailwind CSS v4 (self-hosted CLI build), Alpine.js, Lucide Icons, Chart.js (seluruhnya lokal di `public/`), html5-qrcode
+- **Email Transport**: SMTP (TLS/SSL) & Google Apps Script Webhook (`App\Mail\Transport\AppscriptTransport`, HTTPS Port 443)
 - **Ekspor Spreadsheet**: Pure-PHP OpenXML `.xlsx` (`App\Services\SimpleXlsxWriter`)
 - **Pengujian**: PHPUnit `^12.5` (38 feature & unit tests, 639 assertions)
 
@@ -106,15 +108,103 @@ php artisan optimize
   ```
 
 ### Menjalankan Aplikasi
-- **Disarankan (Multi-Thread)**: jalankan melalui **Apache / Nginx Laragon** (`http://localhost/lacakapp/public/` atau atur VirtualHost ke folder `public/`).
+- **Disarankan (Multi-Thread)**: jalankan melalui **Apache / Nginx Laragon** dengan `DocumentRoot` diarahkan langsung ke folder `public/`.
 - **Mode pengembangan cepat**:
   ```powershell
   php artisan serve
   ```
 - **Queue Worker** (jika `QUEUE_CONNECTION=database` untuk pengiriman email OTP asinkron):
   ```powershell
-  php artisan queue:work --tries=3
+  php artisan queue:work --sleep=3 --tries=3 --max-time=3600
   ```
+- **Rebuild CSS Tailwind v4** (jika menambah/mengubah class Tailwind di Blade):
+  ```powershell
+  tailwindcss -i resources/css/app.css -o public/css/app.css --minify
+  ```
+
+---
+
+## Persiapan Server Produksi (Windows / Laragon + Cloudflare)
+
+Ringkasan konfigurasi yang perlu disiapkan saat menjadikan PC Windows (Laragon) sebagai server produksi (rincian lengkap tersedia di [DEPLOYMENT.md](DEPLOYMENT.md)):
+
+### 1. Optimasi & Keamanan PHP (`php.ini`)
+Aktifkan **Zend OPcache** dan matikan fingerprinting versi PHP:
+```ini
+expose_php = Off
+zend_extension=opcache
+opcache.enable=1
+opcache.memory_consumption=128
+opcache.interned_strings_buffer=16
+opcache.max_accelerated_files=10000
+opcache.validate_timestamps=0
+```
+*(Saat `validate_timestamps=0`, selalu **Restart Apache** setelah memperbarui kode PHP.)*
+
+### 2. Optimasi & Keamanan Apache (`httpd.conf` & VirtualHost)
+- Arahkan `DocumentRoot` VirtualHost default langsung ke folder `.../lacak_app/public` dengan `Options -Indexes +FollowSymLinks` (jangan membuka root `C:/laragon/www`).
+- Aktifkan modul & tuning performa di `httpd.conf`:
+  ```apache
+  LoadModule deflate_module modules/mod_deflate.so
+  LoadModule expires_module modules/mod_expires.so
+  LoadModule filter_module modules/mod_filter.so
+  Include conf/extra/httpd-mpm.conf
+
+  KeepAlive On
+  MaxKeepAliveRequests 100
+  KeepAliveTimeout 2
+  ServerTokens Prod
+  ServerSignature Off
+  ```
+- Aturan kompresi Gzip, browser cache (`max-age=31536000, immutable`), dan blokir akses dotfile (`.env`, `.git`, `.bak`, `.sql`, `.log`) sudah terpasang otomatis di [public/.htaccess](public/.htaccess).
+
+### 3. Variabel `.env` Produksi & Rate Limit (DevOps)
+```env
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://domain-sekolah.sch.id
+ASSET_URL=/
+TRUSTED_PROXIES=127.0.0.1,::1
+
+SESSION_DRIVER=file
+SESSION_ENCRYPT=true
+SESSION_SECURE_COOKIE=true
+CACHE_STORE=file
+CACHE_LIMITER=database
+QUEUE_CONNECTION=database
+
+# Rate limit halaman publik per menit (user login dibatasi per User ID; tamu per IP)
+# Isi RATE_LIMIT_TRUSTED_IPS dengan IP publik Wi-Fi sekolah saat acara besar/Job Fair
+RATE_LIMIT_PUBLIC_PER_MINUTE=60
+RATE_LIMIT_SEARCH_PER_MINUTE=25
+RATE_LIMIT_TRUSTED_IPS=
+RATE_LIMIT_TRUSTED_PUBLIC_PER_MINUTE=300
+RATE_LIMIT_TRUSTED_SEARCH_PER_MINUTE=100
+```
+*(Gunakan `SESSION_SECURE_COOKIE=false` hanya jika masih diakses lewat HTTP LAN tanpa HTTPS. Setelah mengubah `.env`, selalu jalankan `php artisan optimize`.)*
+
+### 4. Pengiriman Email Gmail via Google Apps Script (Jika Port `587`/`465` Diblokir)
+Jika jaringan/ISP sekolah memblokir port SMTP keluar (`587`/`465`), pengiriman OTP tetap dapat memakai akun Gmail lewat **HTTPS Port 443**:
+1. Buka `https://script.google.com` → buat project baru → tempel fungsi `doPost(e)` yang memvalidasi `data.token` lalu memanggil `GmailApp.sendEmail(data.to, data.subject, data.text, { htmlBody: data.html, name: data.from_name })`.
+2. Klik **Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone*) lalu salin URL `/exec`.
+3. Masuk ke **`/admin/smtp`** sebagai Super Admin → pilih driver **Google Apps Script (Gmail via HTTPS Port 443)** → isi **Web App URL** & **Secret Token** → simpan lalu uji dengan tombol **Kirim Email Tes Sekarang**.
+
+### 5. Akses Publik HTTPS (Cloudflare Tunnel), Queue Service & Windows Hardening
+- **Cloudflare Tunnel (`cloudflared`)** agar bisa diakses dari internet sekaligus mendapatkan **HTTPS** (wajib untuk kamera Scan QR di HP):
+  - *Testing cepat:* `cloudflared tunnel --url http://127.0.0.1:80`
+  - *Produksi permanen:* buat Named Tunnel di Cloudflare Zero Trust mengarah ke `http://127.0.0.1:80`, lalu pasang sebagai service (`cloudflared service install <TOKEN>`).
+- **Queue Worker Otomatis via NSSM** (jalankan di PowerShell **Run as Administrator**):
+  ```powershell
+  C:\nssm\nssm.exe install LacakQueue "C:\laragon\bin\php\php-8.3.37-Win32-vs16-x64\php.exe" "artisan queue:work --sleep=3 --tries=3 --max-time=3600"
+  C:\nssm\nssm.exe set LacakQueue AppDirectory "C:\laragon\www\lacak_app"
+  Start-Service LacakQueue
+  ```
+- **Firewall LAN** (hanya jika diakses langsung lewat IP LAN):
+  ```powershell
+  New-NetFirewallRule -DisplayName "Lacak.app Web" -Direction Inbound -Protocol TCP -LocalPort 80,443 -Action Allow
+  ```
+- **Anti-Sleep & Auto-Start:** matikan Sleep (`powercfg /change standby-timeout-ac 0`), aktifkan *Run Laragon when Windows starts* & *Start All automatically*, serta ganti seluruh password akun bawaan seeder dan user MySQL `root`.
+- **Lokasi Log:** `storage/logs/laravel.log` (aplikasi) dan `C:\laragon\bin\apache\...\logs\access.log` / `error.log` (web server).
 
 ---
 

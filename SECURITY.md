@@ -16,10 +16,10 @@ Dokumen ini merangkum kontrol keamanan yang diterapkan pada backend Lacak.app me
 - Link HRD menggunakan token acak 40 karakter (`hrd_token`) yang disembunyikan dari serialisasi model (`$hidden = ['hrd_token']`) dan dibersihkan dari objek lowongan milik sekolah lain pada controller admin.
 - Verifikasi token HRD menggunakan perbandingan *case-sensitive* dan *constant-time* `hash_equals()` untuk mencegah degradasi entropi akibat collation MySQL *case-insensitive*.
 - Respons halaman HRD mengirim header `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, dan `Cache-Control: private, no-store, max-age=0`.
-- Password SMTP disimpan terenkripsi menggunakan `APP_KEY` (`Crypt::encryptString`), sedangkan password akun pengguna di-hash menggunakan Bcrypt (`BCRYPT_ROUNDS=12`).
+- Password SMTP dan Secret Token Google Apps Script disimpan terenkripsi menggunakan `APP_KEY` (`Crypt::encryptString`), file sesi dienkripsi saat disimpan (`SESSION_ENCRYPT=true`), sedangkan password akun pengguna di-hash menggunakan Bcrypt (`BCRYPT_ROUNDS=12`).
 
 ### 3. Perlindungan Injeksi & XSS (A03)
-- Seluruh query menggunakan Eloquent / parameterized bindings dengan escaping wildcard `LIKE` (`addcslashes(..., '%_\\')`).
+- Seluruh query menggunakan Eloquent / parameterized bindings dengan escaping wildcard `LIKE` (`addcslashes(..., '%_\\')`), pembatasan panjang pencarian publik (maks 100 karakter), serta whitelist nilai filter (`category`, `type`, `school_id`).
 - Seluruh ekspor Excel `.xlsx` (`SimpleXlsxWriter`, `AnalyticsReportService`, `TracerExcelExporter`) menetralisir potensi **CSV/Excel Formula Injection** (`=`, `+`, `-`, `@`, tab, CR) dengan awalan `'` dan sanitasi karakter kontrol XML.
 - Validasi ketat format tanggal `Y-m-d` pada filter analitik mencegah error SQL *strict mode*, serta validasi skema URL (`http`/`https`) pada profil alumni memblokir skema `javascript:` atau `ftp:`.
 - Dokumen CV/resume disajikan dengan `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'self'`, serta `Content-Disposition: attachment` untuk format non-PDF.
@@ -31,9 +31,11 @@ Dokumen ini merangkum kontrol keamanan yang diterapkan pada backend Lacak.app me
 - Seluruh halaman terautentikasi dan sensitif mengirim `Cache-Control: private, no-store, no-cache, must-revalidate, max-age=0` dan `Pragma: no-cache` untuk mencegah kebocoran data PII lewat tombol *Back* pada komputer lab sekolah bersama.
 
 ### 5. Konfigurasi Aman, Anti-Flood & Anti-SSRF (A05 / A10)
-- Header keamanan global melalui `SecurityHeadersMiddleware`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `X-Permitted-Cross-Domain-Policies: none`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, dan `Strict-Transport-Security` (saat HTTPS).
-- Pengaturan SMTP memvalidasi hostname/IP secara ketat, memblokir host metadata/link-local (`169.254.0.0/16`, `0.0.0.0`, `metadata.google.internal`), membersihkan karakter `\r\n`, membatasi kirim tes (`throttle:5,1`), dan menyembunyikan detail error mentah dari antarmuka pengguna.
-- Proteksi *rate-limit* berlapis berbasis penyimpanan atomik (`CACHE_LIMITER=database`): halaman publik (`60/menit/IP`), pencarian publik `?search=` (`25/menit/IP`), ekspor/cetak berat (`15-20/menit`), interaksi berita, pendaftaran/lamaran, dan aksi massal dibatasi maksimal `500` baris per permintaan.
+- Header keamanan global melalui `SecurityHeadersMiddleware`: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Content-Security-Policy: frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'`, `X-Permitted-Cross-Domain-Policies: none`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy`, dan `Strict-Transport-Security` (saat HTTPS).
+- Pengaturan email memvalidasi hostname/IP SMTP secara ketat (memblokir `169.254.0.0/16`, `0.0.0.0`, `metadata.google.internal`), memaksa driver Google Apps Script (`AppscriptTransport`) hanya mengarah ke `https://script.google.com` dengan pembatasan redirect HTTPS-only (anti-SSRF), membersihkan karakter `\r\n`, membatasi kirim tes (`throttle:5,1`), serta memotong/menyembunyikan detail error mentah.
+- Pembacaan `TRUSTED_PROXIES` dilakukan ketat lewat `config('app.trusted_proxies')` (mis. `127.0.0.1,::1`) dan header proxy (`X-Forwarded-Proto` / `CF-Visitor`) hanya dipercaya jika `REMOTE_ADDR` berasal dari proxy terpercaya — mencegah pemalsuan IP untuk bypass rate limiter.
+- Proteksi *rate-limit* berlapis berbasis penyimpanan atomik (`CACHE_LIMITER=database`) dan dapat dikonfigurasi via `.env` (`config/rate_limit.php`): halaman publik (default `60/menit`), pencarian publik `?search=` (default `25/menit`), kuota per `user_id` untuk pengguna terautentikasi dan `RATE_LIMIT_TRUSTED_IPS` untuk jaringan Wi-Fi sekolah bersama, ekspor/cetak berat (`15-20/menit`), interaksi berita, pendaftaran/lamaran, dan aksi massal dibatasi maksimal `500` baris per permintaan.
+- Hardening web server: `public/.htaccess` memblokir akses langsung ke dotfile (`.env`, `.git`) serta berkas `.bak`/`.sql`/`.log`/`.ini`, `expose_php = Off` menghilangkan `X-Powered-By`, dan `ServerTokens Prod` + `ServerSignature Off` menyembunyikan versi Apache/OpenSSL/PHP.
 
 ---
 
