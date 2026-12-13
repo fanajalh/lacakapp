@@ -9,6 +9,14 @@
   Dibangun dengan Laravel 13, PHP 8.3+, dan MySQL untuk operasional sekolah skala besar.
 </p>
 
+<p align="center">
+  <a href="CONFIGURATION.md"><strong>Pengaturan</strong></a> &middot;
+  <a href="DEPLOYMENT.md"><strong>Deployment</strong></a> &middot;
+  <a href="SECURITY.md"><strong>Keamanan</strong></a> &middot;
+  <a href="TROUBLESHOOTING.md"><strong>Troubleshooting</strong></a> &middot;
+  <a href="LICENSE"><strong>Lisensi</strong></a>
+</p>
+
 ---
 
 ## Ringkasan
