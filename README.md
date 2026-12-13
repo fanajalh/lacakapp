@@ -117,94 +117,6 @@ php artisan optimize
   ```powershell
   php artisan queue:work --sleep=3 --tries=3 --max-time=3600
   ```
-- **Rebuild CSS Tailwind v4** (jika menambah/mengubah class Tailwind di Blade):
-  ```powershell
-  tailwindcss -i resources/css/app.css -o public/css/app.css --minify
-  ```
-
----
-
-## Persiapan Server Produksi (Windows / Laragon + Cloudflare)
-
-Ringkasan konfigurasi yang perlu disiapkan saat menjadikan PC Windows (Laragon) sebagai server produksi (rincian lengkap tersedia di [DEPLOYMENT.md](DEPLOYMENT.md)):
-
-### 1. Optimasi & Keamanan PHP (`php.ini`)
-Aktifkan **Zend OPcache** dan matikan fingerprinting versi PHP:
-```ini
-expose_php = Off
-zend_extension=opcache
-opcache.enable=1
-opcache.memory_consumption=128
-opcache.interned_strings_buffer=16
-opcache.max_accelerated_files=10000
-opcache.validate_timestamps=0
-```
-*(Saat `validate_timestamps=0`, selalu **Restart Apache** setelah memperbarui kode PHP.)*
-
-### 2. Optimasi & Keamanan Apache (`httpd.conf` & VirtualHost)
-- Arahkan `DocumentRoot` VirtualHost default langsung ke folder `.../lacak_app/public` dengan `Options -Indexes +FollowSymLinks` (jangan membuka root `C:/laragon/www`).
-- Aktifkan modul & tuning performa di `httpd.conf`:
-  ```apache
-  LoadModule deflate_module modules/mod_deflate.so
-  LoadModule expires_module modules/mod_expires.so
-  LoadModule filter_module modules/mod_filter.so
-  Include conf/extra/httpd-mpm.conf
-
-  KeepAlive On
-  MaxKeepAliveRequests 100
-  KeepAliveTimeout 2
-  ServerTokens Prod
-  ServerSignature Off
-  ```
-- Aturan kompresi Gzip, browser cache (`max-age=31536000, immutable`), dan blokir akses dotfile (`.env`, `.git`, `.bak`, `.sql`, `.log`) sudah terpasang otomatis di [public/.htaccess](public/.htaccess).
-
-### 3. Variabel `.env` Produksi & Rate Limit (DevOps)
-```env
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=https://domain-sekolah.sch.id
-ASSET_URL=/
-TRUSTED_PROXIES=127.0.0.1,::1
-
-SESSION_DRIVER=file
-SESSION_ENCRYPT=true
-SESSION_SECURE_COOKIE=true
-CACHE_STORE=file
-CACHE_LIMITER=database
-QUEUE_CONNECTION=database
-
-# Rate limit halaman publik per menit (user login dibatasi per User ID; tamu per IP)
-# Isi RATE_LIMIT_TRUSTED_IPS dengan IP publik Wi-Fi sekolah saat acara besar/Job Fair
-RATE_LIMIT_PUBLIC_PER_MINUTE=60
-RATE_LIMIT_SEARCH_PER_MINUTE=25
-RATE_LIMIT_TRUSTED_IPS=
-RATE_LIMIT_TRUSTED_PUBLIC_PER_MINUTE=300
-RATE_LIMIT_TRUSTED_SEARCH_PER_MINUTE=100
-```
-*(Gunakan `SESSION_SECURE_COOKIE=false` hanya jika masih diakses lewat HTTP LAN tanpa HTTPS. Setelah mengubah `.env`, selalu jalankan `php artisan optimize`.)*
-
-### 4. Pengiriman Email Gmail via Google Apps Script (Jika Port `587`/`465` Diblokir)
-Jika jaringan/ISP sekolah memblokir port SMTP keluar (`587`/`465`), pengiriman OTP tetap dapat memakai akun Gmail lewat **HTTPS Port 443**:
-1. Buka `https://script.google.com` → buat project baru → tempel fungsi `doPost(e)` yang memvalidasi `data.token` lalu memanggil `GmailApp.sendEmail(data.to, data.subject, data.text, { htmlBody: data.html, name: data.from_name })`.
-2. Klik **Deploy → New deployment → Web app** (*Execute as: Me*, *Who has access: Anyone*) lalu salin URL `/exec`.
-3. Masuk ke **`/admin/smtp`** sebagai Super Admin → pilih driver **Google Apps Script (Gmail via HTTPS Port 443)** → isi **Web App URL** & **Secret Token** → simpan lalu uji dengan tombol **Kirim Email Tes Sekarang**.
-
-### 5. Akses Publik HTTPS (Cloudflare Tunnel), Queue Service & Windows Hardening
-- **Cloudflare Tunnel (`cloudflared`)** agar bisa diakses dari internet sekaligus mendapatkan **HTTPS** (wajib untuk kamera Scan QR di HP):
-  - *Testing cepat:* `cloudflared tunnel --url http://127.0.0.1:80`
-  - *Produksi permanen:* buat Named Tunnel di Cloudflare Zero Trust mengarah ke `http://127.0.0.1:80`, lalu pasang sebagai service (`cloudflared service install <TOKEN>`).
-- **Queue Worker Otomatis via NSSM** (jalankan di PowerShell **Run as Administrator**):
-  ```powershell
-  C:\nssm\nssm.exe install LacakQueue "C:\laragon\bin\php\php-8.3.37-Win32-vs16-x64\php.exe" "artisan queue:work --sleep=3 --tries=3 --max-time=3600"
-  C:\nssm\nssm.exe set LacakQueue AppDirectory "C:\laragon\www\lacak_app"
-  Start-Service LacakQueue
-  ```
-- **Firewall LAN** (hanya jika diakses langsung lewat IP LAN):
-  ```powershell
-  New-NetFirewallRule -DisplayName "Lacak.app Web" -Direction Inbound -Protocol TCP -LocalPort 80,443 -Action Allow
-  ```
-- **Anti-Sleep & Auto-Start:** matikan Sleep (`powercfg /change standby-timeout-ac 0`), aktifkan *Run Laragon when Windows starts* & *Start All automatically*, serta ganti seluruh password akun bawaan seeder dan user MySQL `root`.
-- **Lokasi Log:** `storage/logs/laravel.log` (aplikasi) dan `C:\laragon\bin\apache\...\logs\access.log` / `error.log` (web server).
 
 ---
 
@@ -225,8 +137,15 @@ composer test
 
 ---
 
-## Dokumentasi Lanjutan
+## Dokumentasi Lengkap
 
-- **[DEPLOYMENT.md](DEPLOYMENT.md)**: Panduan deploy produksi pada server sekolah Windows (Laragon/Apache + OPcache) maupun VPS Linux (Nginx + PHP-FPM + Cloudflare Anti-DDoS).
-- **[SECURITY.md](SECURITY.md)**: Ringkasan kontrol keamanan OWASP (isolasi tenant, penyimpanan CV privat, token HRD, anti-flood 429, SMTP anti-SSRF) dan pelaporan celah keamanan.
-- **[LICENSE](LICENSE)**: Lisensi MIT.
+Seluruh panduan teknis telah dipisahkan per topik agar mudah dicari:
+
+| Dokumen | Isi & Kegunaan |
+| --- | --- |
+| **[README.md](README.md)** | Gambaran proyek, peran pengguna, fitur utama, stack teknologi, instalasi lokal & pengujian. |
+| **[CONFIGURATION.md](CONFIGURATION.md)** | Panduan pengaturan `.env`, rate limit DevOps, pengiriman email (SMTP & Google Apps Script Port 443), build Tailwind v4 lokal, dokumen legal & akun seeder. |
+| **[DEPLOYMENT.md](DEPLOYMENT.md)** | Panduan deploy produksi pada server Windows (Laragon/Apache, OPcache, MPM, NSSM, Cloudflare Tunnel, Firewall) maupun VPS Linux (Nginx + PHP-FPM + Anti-DDoS). |
+| **[SECURITY.md](SECURITY.md)** | Arsitektur & kontrol keamanan standar OWASP Top 10 (isolasi tenant, CV privat, token HRD, CSP, anti-SSRF, anti-flood) dan pelaporan celah. |
+| **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** | Lokasi file log (`laravel.log`, Apache) dan solusi kendala umum (SMTP diblokir, Mixed Content, OPcache, kamera QR, Firewall/NSSM, HTTP 429). |
+| **[LICENSE](LICENSE)** | Lisensi sumber terbuka MIT License. |

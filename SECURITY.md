@@ -42,3 +42,7 @@ Dokumen ini merangkum kontrol keamanan yang diterapkan pada backend Lacak.app me
 ## Pelaporan Kerentanan
 
 Jika Anda menemukan celah keamanan pada instalasi Lacak.app, jangan memublikasikannya secara terbuka sebelum perbaikan diterapkan. Laporkan secara privat kepada pengelola sistem / tim IT sekolah beserta langkah reproduksi, endpoint terkait, dan dampaknya agar dapat segera ditangani.
+
+---
+
+**Dokumen terkait:** [README.md](README.md) · [CONFIGURATION.md](CONFIGURATION.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md) · [LICENSE](LICENSE)

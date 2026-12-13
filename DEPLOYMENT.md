@@ -76,8 +76,20 @@ php artisan optimize
 ## 3. Optimasi Server Sekolah Windows (Laragon / Apache)
 
 1. **Jangan gunakan `php artisan serve` untuk operasional.** `artisan serve` di Windows bersifat *single-threaded* (~5 req/detik). Gunakan **Apache** atau **Nginx** di Laragon yang bersifat *multi-threaded*.
-2. **Arahkan DocumentRoot VirtualHost ke folder `public/`** (`C:/laragon/www/lacak_app/public`) dengan `Options -Indexes +FollowSymLinks`, bukan root proyek, agar file `.env` dan `storage/` tidak pernah dapat diakses langsung dari web.
-3. **Aktifkan Zend OPcache & matikan `expose_php` di `php.ini` Laragon** (berdampak sangat besar pada kecepatan PHP di Windows sekaligus menyembunyikan header `X-Powered-By`):
+2. **Arahkan DocumentRoot VirtualHost ke folder `public/`** (`C:\laragon\etc\apache2\sites-enabled\00-default.conf`), bukan root proyek `C:/laragon/www`, agar file `.env` dan `storage/` tidak pernah dapat diakses langsung dari web:
+   ```apache
+   <VirtualHost _default_:80>
+       DocumentRoot "C:/laragon/www/lacak_app/public"
+       ServerName localhost
+
+       <Directory "C:/laragon/www/lacak_app/public">
+           Options -Indexes +FollowSymLinks
+           AllowOverride All
+           Require all granted
+       </Directory>
+   </VirtualHost>
+   ```
+3. **Aktifkan Zend OPcache & matikan `expose_php` di `php.ini` Laragon** (`C:\laragon\bin\php\php-8.3.x\php.ini`):
    ```ini
    expose_php = Off
    zend_extension=opcache
@@ -87,7 +99,7 @@ php artisan optimize
    opcache.max_accelerated_files=10000
    opcache.validate_timestamps=0
    ```
-   Setelah mengubah `php.ini`, restart Apache dari panel Laragon. (Jika nanti melakukan update kode PHP saat `validate_timestamps=0`, restart Apache agar cache bytecode diperbarui.)
+   Setelah mengubah `php.ini`, restart Apache dari panel Laragon lalu verifikasi lewat `php -m | findstr /i opcache` (harus muncul `Zend OPcache`). *(Jika nanti melakukan update kode PHP saat `validate_timestamps=0`, selalu restart Apache agar cache bytecode diperbarui.)*
 4. **Aktifkan MPM 150 thread, kompresi Gzip, browser cache & sembunyikan versi Apache di `httpd.conf`:**
    ```apache
    LoadModule deflate_module modules/mod_deflate.so
@@ -109,7 +121,11 @@ php artisan optimize
    Start-Service LacakQueue
    ```
 6. **Akses publik HTTPS tanpa IP Publik Statis (Cloudflare Tunnel):** pasang `cloudflared` mengarah ke `http://127.0.0.1:80` (`cloudflared service install <TOKEN>` untuk domain permanen, atau `cloudflared tunnel --url http://127.0.0.1:80` untuk uji cepat). Pastikan `ASSET_URL=/` dan `TRUSTED_PROXIES=127.0.0.1,::1` aktif di `.env`.
-7. **Pastikan izin tulis folder `storage/` dan `bootstrap/cache/`** tersedia untuk user layanan Apache/IIS, matikan mode Sleep Windows (`powercfg /change standby-timeout-ac 0`), dan aktifkan auto-start Laragon.
+7. **Firewall LAN (opsional jika diakses langsung lewat IP LAN):** jalankan di PowerShell **Run as Administrator**:
+   ```powershell
+   New-NetFirewallRule -DisplayName "Lacak.app Web" -Direction Inbound -Protocol TCP -LocalPort 80,443 -Action Allow
+   ```
+8. **Ketahanan Server Windows:** pastikan izin tulis folder `storage/` dan `bootstrap/cache/` tersedia, matikan mode Sleep (`powercfg /change standby-timeout-ac 0`), aktifkan auto-start Laragon (*Run Laragon when Windows starts* & *Start All automatically*), serta ganti password akun bawaan & user MySQL `root`.
 
 ---
 
@@ -177,3 +193,7 @@ Rate limiter di Laravel (`throttle:public-web`) melindungi level aplikasi dari b
 3. Aktifkan **Bot Fight Mode** serta **WAF Rate Limiting Rule** (misalnya batasi `/login`, `/register`, `/berita/*/komentar`, dan query `?search=`).
 4. Set `TRUSTED_PROXIES` di `.env` agar `$request->ip()` membaca IP pengunjung asli dari header proxy secara aman (bukan IP Cloudflare).
 5. Saat terjadi serangan aktif, aktifkan **Under Attack Mode** di dashboard Cloudflare agar trafik bot langsung disaring di edge sementara alumni dan admin tetap dapat mengakses portal.
+
+---
+
+**Dokumen terkait:** [README.md](README.md) · [CONFIGURATION.md](CONFIGURATION.md) · [SECURITY.md](SECURITY.md) · [TROUBLESHOOTING.md](TROUBLESHOOTING.md) · [LICENSE](LICENSE)
