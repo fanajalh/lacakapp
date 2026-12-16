@@ -8,13 +8,32 @@
     @endphp
     @if($currentGroupKey !== $groupKey)
         @php $currentGroupKey = $groupKey; @endphp
-        <tr class="bg-[#f2f6fb] border-y border-slate-300">
-            <td colspan="4" class="px-5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#0084f4]">
-                Kelompok: {{ $groupLabel }}
+        <tr data-group-header="{{ $groupKey }}" class="bg-[#f2f6fb] border-y border-slate-300">
+            <td colspan="4" class="px-5 py-2">
+                <div class="flex items-center justify-between gap-3">
+                    <button type="button"
+                        @click="toggleGroup('{{ $groupKey }}')"
+                        class="inline-flex items-center gap-2 text-left text-[11px] font-bold uppercase tracking-wider text-[#0084f4] transition cursor-pointer">
+                        <span>Kelompok: {{ $groupLabel }}</span>
+                    </button>
+                    <button type="button"
+                        @click="toggleGroup('{{ $groupKey }}')"
+                        :aria-expanded="(!isGroupCollapsed('{{ $groupKey }}')).toString()"
+                        title="Tampilkan atau sembunyikan daftar pengguna kelompok ini"
+                        class="inline-flex items-center gap-1.5 border border-slate-300 bg-white hover:border-[#0084f4] hover:text-[#0084f4] px-2.5 py-1 text-[11px] font-semibold text-[#0f172a] transition cursor-pointer shrink-0">
+                        <span x-text="isGroupCollapsed('{{ $groupKey }}') ? 'Tampilkan' : 'Sembunyikan'">Sembunyikan</span>
+                        <svg class="h-3.5 w-3.5 transition-transform duration-150"
+                            :class="isGroupCollapsed('{{ $groupKey }}') ? '' : 'rotate-180'"
+                            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </button>
+                </div>
             </td>
         </tr>
     @endif
-    <tr class="hover:bg-[#fafbfc]">
+    <tr data-group-row="{{ $groupKey }}" x-show="!isGroupCollapsed('{{ $groupKey }}')" class="hover:bg-[#fafbfc]">
         <td class="px-5 py-3.5">
             <p class="font-bold text-[#0f172a]">{{ $u->name }}</p>
             <p class="text-xs text-[#64748b]">{{ $u->email }} {{ $u->nisn ? '· NISN: ' . $u->nisn : '' }}</p>
@@ -56,7 +75,7 @@
             </div>
         </td>
     </tr>
-    <tr x-show="editingId === {{ $u->id }}" x-cloak class="bg-[#fafbfc]">
+    <tr data-group-row="{{ $groupKey }}" x-show="!isGroupCollapsed('{{ $groupKey }}') && editingId === {{ $u->id }}" x-cloak class="bg-[#fafbfc]">
         <td colspan="4" class="p-5 border-t border-slate-300" x-data="{ editRole: '{{ $u->role }}' }">
             <form method="POST" action="{{ route('admin.users.update', $u) }}" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @csrf @method('PUT')

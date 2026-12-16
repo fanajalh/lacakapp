@@ -143,7 +143,13 @@
             const tmpTable = document.createElement('table');
             tmpTable.innerHTML = '<tbody>' + html + '</tbody>';
             const rows = Array.from(tmpTable.querySelector('tbody')?.children || []);
-            rows.forEach((row) => container.appendChild(row));
+            rows.forEach((row) => {
+                const groupKey = row.dataset?.groupHeader;
+                if (groupKey && container.querySelector('tr[data-group-header="' + groupKey.replace(/"/g, '\\"') + '"]')) {
+                    return;
+                }
+                container.appendChild(row);
+            });
         } else {
             container.querySelectorAll('[data-grid-spacer]').forEach((el) => el.remove());
             const tpl = document.createElement('template');
@@ -224,9 +230,16 @@
                         }
                     } else {
                         btn.dataset.nextUrl = '';
+                        btn.classList.remove('inline-flex', 'flex');
                         btn.classList.add('hidden');
+                        btn.hidden = true;
+                        btn.style.display = 'none';
+                        if (labelEl) {
+                            labelEl.textContent = defaultLabel;
+                        }
                         if (doneEl) {
                             doneEl.classList.remove('hidden');
+                            doneEl.hidden = false;
                         }
                     }
                 } catch {

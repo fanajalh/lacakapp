@@ -4,7 +4,21 @@
 @section('page_title', 'Manajemen Pengguna')
 
 @section('content')
-<div class="space-y-4" x-data="{ showForm: {{ $errors->any() ? 'true' : 'false' }}, role: '{{ auth()->user()->isSuperAdmin() ? 'admin_bkk' : 'alumni' }}', editingId: null }">
+<div class="space-y-4" x-data="{
+    showForm: {{ $errors->any() ? 'true' : 'false' }},
+    role: '{{ auth()->user()->isSuperAdmin() ? 'admin_bkk' : 'alumni' }}',
+    editingId: null,
+    collapsedGroups: {},
+    isGroupCollapsed(key) {
+        return Boolean(this.collapsedGroups[key]);
+    },
+    toggleGroup(key) {
+        this.collapsedGroups[key] = !this.isGroupCollapsed(key);
+        if (this.collapsedGroups[key]) {
+            this.editingId = null;
+        }
+    }
+}">
     {{-- Header + Tab Role + Filter Bar --}}
     @php
         $userSchoolOptions = ['pusat' => 'Pusat (Super Admin)'];
